@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "scan": "tsx src/cli/index.ts scan",
+    "batch": "tsx src/cli/batch.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts"
   },

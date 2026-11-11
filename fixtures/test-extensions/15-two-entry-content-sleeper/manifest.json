@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 15 - Two-Entry Content Script Sleeper",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE shaped like a real extension (SponsorBlock): a MAIN-world content script entry listed FIRST, then an isolated-world entry holding a 24h sleeper. Regression test for a shim that Chrome only ran for the first entry.",
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["main.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
+    { "matches": ["<all_urls>"], "js": ["iso.js"], "world": "ISOLATED", "run_at": "document_start", "all_frames": true }
+  ]
+}

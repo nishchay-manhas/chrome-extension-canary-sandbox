@@ -138,12 +138,39 @@ test('instrumentExtension: classic worker + content scripts, original untouched'
   const inst = instrumentExtension(src);
   try {
     const m = JSON.parse(fs.readFileSync(path.join(inst.dir, 'manifest.json'), 'utf8'));
-    assert.deepEqual(m.content_scripts[0].js, ['__tw_shim.js', 'content.js']);
+    assert.deepEqual(m.content_scripts[0].js, ['__tw_shim_0.js', 'content.js']);
     assert.match(fs.readFileSync(path.join(inst.dir, 'background.js'), 'utf8'), /importScripts\('\/__tw_shim\.js', '\/__orig_background\.js'\)/);
     assert.equal(fs.readFileSync(path.join(inst.dir, '__orig_background.js'), 'utf8'), before);
     assert.equal(fs.readFileSync(path.join(src, 'background.js'), 'utf8'), before, 'source folder must not be modified');
   } finally {
     inst.cleanup();
+  }
+});
+
+test('instrumentExtension: every content-script entry gets its OWN shim file (a shared file ran only once in Chrome)', () => {
+  const tmp = fs.mkdtempSync(path.join(process.env.TEMP ?? '.', 'inst-multi-'));
+  fs.writeFileSync(path.join(tmp, 'manifest.json'), JSON.stringify({
+    manifest_version: 3, name: 'm', version: '1',
+    content_scripts: [
+      { matches: ['<all_urls>'], js: ['main.js'], world: 'MAIN', run_at: 'document_start' },
+      { matches: ['<all_urls>'], js: ['iso.js'], run_at: 'document_start' },
+      { matches: ['<all_urls>'], js: ['idle.js'] },
+    ],
+  }));
+  for (const f of ['main.js', 'iso.js', 'idle.js']) fs.writeFileSync(path.join(tmp, f), '');
+  const inst = instrumentExtension(tmp);
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(inst.dir, 'manifest.json'), 'utf8'));
+    const shims = m.content_scripts.map((c: any) => c.js[0]);
+    assert.equal(new Set(shims).size, 3, `shim file names must be distinct, got ${shims.join(', ')}`);
+    for (const s of shims) {
+      assert.ok(fs.existsSync(path.join(inst.dir, s)), `${s} must exist`);
+      assert.equal(fs.readFileSync(path.join(inst.dir, s), 'utf8'), SHIM_SOURCE);
+    }
+    assert.deepEqual(m.content_scripts.map((c: any) => c.js.slice(1)), [['main.js'], ['iso.js'], ['idle.js']], 'original scripts keep their order');
+  } finally {
+    inst.cleanup();
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 

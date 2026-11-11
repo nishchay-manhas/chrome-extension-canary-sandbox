@@ -1,4 +1,7 @@
 node_modules/
 reports/
+# third-party extension code (own licenses) is never committed; only the manifest of names/versions/hashes is
+corpus/*
+!corpus/benign-manifest.json
 .tmp/
 *.log

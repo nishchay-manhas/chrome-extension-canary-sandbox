@@ -83,6 +83,25 @@ test('a normal archive is unaffected by the default limits', () => {
   withZip(zipOfFixture(), (p) => { const e = ingest(p); assert.equal(e.manifest.manifestVersion, 3); e.cleanup(); });
 });
 
+test('an archive that wraps the extension in one folder is accepted, with a note', () => {
+  const m = new TextEncoder().encode(JSON.stringify({ manifest_version: 3, name: 'wrapped', version: '1' }));
+  withZip(Buffer.from(zipSync({ 'dist-chrome/manifest.json': m, 'dist-chrome/a.js': new Uint8Array([1]) })), (p) => {
+    const e = ingest(p);
+    try {
+      assert.equal(e.manifest.name, 'wrapped');
+      assert.ok(e.warnings.some((w) => /not at the archive root/.test(w)), e.warnings.join('|'));
+    } finally { e.cleanup(); }
+  });
+});
+
+test('several candidate manifests in one archive are refused, not guessed', () => {
+  const m = (n: string) => new TextEncoder().encode(JSON.stringify({ manifest_version: 3, name: n, version: '1' }));
+  withZip(Buffer.from(zipSync({ 'a/manifest.json': m('a'), 'b/manifest.json': m('b') })), (p) => {
+    assert.throws(() => ingest(p), /ambiguous/);
+  });
+  assert.equal(tempExtractDirs(), 0, 'and nothing is left behind');
+});
+
 test('zip-slip entries are rejected', () => {
   const evil = Buffer.from(zipSync({ '../../evil.txt': new Uint8Array([1]), 'manifest.json': new Uint8Array([123, 125]) }));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ingest-test-'));

@@ -108,6 +108,27 @@ function hashDir(dir: string): string {
   return h.digest('hex');
 }
 
+/**
+ * Chrome stores localized names as "__MSG_key__", with the text in _locales/<lang>/messages.json. Resolve it so reports
+ * show a real name. Falls back to the raw token if the locale file is missing or malformed; never throws.
+ */
+export function resolveMessage(dir: string, raw: string, defaultLocale?: string): string {
+  const m = /^__MSG_(.+)__$/.exec(raw);
+  if (!m) return raw;
+  const key = m[1]!;
+  const locales = [defaultLocale, 'en', 'en_US', 'en_GB'].filter((x): x is string => !!x);
+  for (const loc of locales) {
+    try {
+      const msgs = JSON.parse(fs.readFileSync(path.join(dir, '_locales', loc, 'messages.json'), 'utf8').replace(/^﻿/, ''));
+      // message keys are case-insensitive in Chrome
+      const hit = Object.keys(msgs).find((k) => k.toLowerCase() === key.toLowerCase());
+      const text = hit ? msgs[hit]?.message : undefined;
+      if (typeof text === 'string' && text.trim()) return text.trim();
+    } catch { /* try the next locale */ }
+  }
+  return raw;
+}
+
 export function parseManifest(dir: string): { info: ManifestInfo; warnings: string[] } {
   const warnings: string[] = [];
   const raw = fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8').replace(/^﻿/, '');
@@ -122,7 +143,7 @@ export function parseManifest(dir: string): { info: ManifestInfo; warnings: stri
   return {
     info: {
       manifestVersion: mv,
-      name: String(m.name ?? ''),
+      name: resolveMessage(dir, String(m.name ?? ''), m.default_locale),
       version: String(m.version ?? ''),
       permissions: [...new Set([...perms, ...(m.optional_permissions ?? [])])],
       hostPermissions: [...new Set(hostPerms)],
@@ -167,10 +188,38 @@ export function ingest(input: string, opts: { limits?: Partial<ArchiveLimits> } 
       throw e;
     }
   }
+  const extraWarnings: string[] = [];
   if (!fs.existsSync(path.join(dir, 'manifest.json'))) {
-    cleanup();
-    throw new Error('manifest.json not found at extension root');
+    // Release archives often wrap the extension in one folder (e.g. "dist-chrome/"). Accept exactly one manifest.json
+    // within two levels; refuse to guess if there are several (an archive could ship decoy extensions).
+    const found = findManifests(dir, 2);
+    if (found.length === 1) {
+      extraWarnings.push(`manifest.json found in "${path.relative(dir, found[0]!) || '.'}", not at the archive root`);
+      dir = found[0]!;
+    } else {
+      cleanup();
+      throw new Error(
+        found.length === 0
+          ? 'manifest.json not found at extension root'
+          : `manifest.json is ambiguous: ${found.length} candidates (${found.slice(0, 3).map((f) => path.relative(abs, f) || '.').join(', ')})`,
+      );
+    }
   }
   const { info, warnings } = parseManifest(dir);
-  return { dir, sha256: hashDir(dir), manifest: info, warnings, cleanup };
+  return { dir, sha256: hashDir(dir), manifest: info, warnings: [...extraWarnings, ...warnings], cleanup };
+}
+
+/** Directories (up to `depth` levels below `root`, root excluded) that contain a manifest.json */
+function findManifests(root: string, depth: number): string[] {
+  const out: string[] = [];
+  const walk = (d: string, left: number) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (!e.isDirectory() || e.name === 'node_modules' || e.name === '__MACOSX') continue;
+      const p = path.join(d, e.name);
+      if (fs.existsSync(path.join(p, 'manifest.json'))) out.push(p);
+      else if (left > 1) walk(p, left - 1);
+    }
+  };
+  walk(root, depth);
+  return out;
 }

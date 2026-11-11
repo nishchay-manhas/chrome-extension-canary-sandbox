@@ -116,7 +116,11 @@ export async function runExtension(opts: RunOptions): Promise<RunResult> {
     (r) => {
       events.push({
         id: nextId++, t: now(), via: 'sink', source: 'sink', method: r.method, url: r.url,
-        headers: r.headers, body: r.body.length ? r.body : undefined, internal: false,
+        headers: r.headers, body: r.body.length ? r.body : undefined,
+        // Chromium speculatively pre-connects (a bare CONNECT, no data) to the hostnames of pages we serve ourselves.
+        // That says nothing about the extension. Only an EXACT decoy host qualifies: a CONNECT to any other name, even
+        // one that merely ends in a decoy host, can still carry data in the hostname and stays analysed.
+        internal: r.method === 'CONNECT' && decoyHosts.has(r.host.toLowerCase()),
       });
     },
     () => clock.warpedMs,

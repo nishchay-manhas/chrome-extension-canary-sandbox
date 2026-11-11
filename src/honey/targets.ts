@@ -1,4 +1,4 @@
-import { scanHostHints, type HintLimits } from '../ingest/hints.ts';
+import { MIN_TARGET_SCORE, scanHostHints, type HintLimits } from '../ingest/hints.ts';
 import type { ManifestInfo } from '../ingest/ingest.ts';
 import { expandEntry, expandPattern } from '../ingest/matchpatterns.ts';
 import { BANK_HOST } from './server.ts';
@@ -78,7 +78,22 @@ export function planTargetsDetailed(manifest: ManifestInfo, extDir: string, opts
     candidates.push({ url: u, reason: 'host_permission' });
   }
   const hintScan = scanHostHints(extDir, opts.hintLimits);
-  for (const h of hintScan.hints.slice(0, 4)) candidates.push({ url: `https://${h}/`, reason: 'code_hint' });
+  // in a data-driven extension (hundreds of hostnames in rule lists) only a host next to a hostname comparison counts
+  const eligible = hintScan.scored.filter((x) => x.score >= MIN_TARGET_SCORE && (!hintScan.dataDriven || x.gate));
+  for (const s of eligible.slice(0, 4)) candidates.push({ url: `https://${s.host}/`, reason: 'code_hint' });
+  if (hintScan.dataDriven) {
+    notes.push(
+      `The extension carries ${hintScan.scored.length} distinct hostnames (rule/filter data), so a hostname alone was not treated as a target: ` +
+        `only hostnames next to a hostname comparison were. An extension could hide a target among that data.`,
+    );
+  }
+  if (hintScan.dataFiles.length) {
+    const ex = hintScan.dataFiles.slice(0, 2).map((d) => `${d.file} (${d.distinctHosts} hostnames)`).join(', ');
+    notes.push(
+      `Hostnames in ${hintScan.dataFiles.length} data-heavy file(s) (${ex}${hintScan.dataFiles.length > 2 ? ', ...' : ''}) were treated as rule lists and ` +
+        'strongly down-weighted as targets. An extension could hide a target list among many hostnames in such a file.',
+    );
+  }
   if (hintScan.skipped.length) {
     const big = hintScan.skipped.slice(0, 3).map((s) => `${s.file} (${(s.bytes / 1e6).toFixed(1)}MB, ${s.reason})`).join(', ');
     notes.push(

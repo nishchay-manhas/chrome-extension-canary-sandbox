@@ -31,9 +31,14 @@ export function instrumentExtension(srcDir: string): Instrumented {
     const mfPath = path.join(dir, 'manifest.json');
     const m = JSON.parse(fs.readFileSync(mfPath, 'utf8').replace(/^﻿/, ''));
 
+    // Every content-script entry gets its OWN copy of the shim under its own file name. When several entries listed the
+    // same file, Chrome was observed to run it only once (an extension's isolated-world copy never executed in
+    // SponsorBlock), which silently disabled Time-Warp and the coverage marker for that extension.
     let cs = 0;
     for (const entry of m.content_scripts ?? []) {
-      entry.js = [SHIM_FILE, ...(entry.js ?? [])];
+      const own = `__tw_shim_${cs}.js`;
+      fs.writeFileSync(path.join(dir, own), SHIM_SOURCE);
+      entry.js = [own, ...(entry.js ?? [])];
       cs++;
     }
     notes.push(`content scripts instrumented: ${cs}`);

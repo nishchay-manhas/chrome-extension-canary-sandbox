@@ -236,6 +236,36 @@ runs).
   is not installed either: its installer downloads a 351MB package from GitHub at about 20 KB/s on this network, so it
   was postponed. Isolation for real samples still needs WSL2 or a VM first.
 
+## Real-extension corpus (presumed benign) and what it taught us
+
+Twelve reputable open-source MV3 extensions, each a pinned release from its official GitHub page and verified against
+the SHA-256 GitHub publishes for that asset: uBlock Origin Lite, Dark Reader, Stylus, Violentmonkey, Refined GitHub,
+SponsorBlock, Return YouTube Dislike, Video Speed Controller, Web Scrobbler, Consent-O-Matic, Floccus, Bitwarden.
+They are **presumed** benign by reputation. A matching hash proves the file is what GitHub hosts, not that its code is
+clean (compromised publisher accounts are a documented attack), and no code was audited. The files are third-party code
+with their own licenses and are never committed; only `corpus/benign-manifest.json` (names, versions, hashes, scan
+notes) is. Reproduce with `scripts/fetch-corpus.ps1`, file a hand-downloaded archive with `scripts/add-to-corpus.ps1`
+(refuses on any hash mismatch), and scan everything with `npm run batch -- corpus/downloads`.
+
+**Result: 12/12 SAFE, no false positives observed.** That is weaker evidence than it sounds:
+* n = 12, so a true false-positive rate near 20% would still show zero in 12 about 7% of the time;
+* four were dormant by design on a fresh profile (Violentmonkey has no userscripts, Floccus no sync account, Bitwarden no
+  vault, uBO Lite injects dynamically), so for them SAFE means "nothing happened";
+* every request the others made was a plain GET with no body. **No benign extension sent canary data out, so the
+  question "would a legitimate data-sending extension be labelled MALICIOUS?" is still open.** An unlocked Bitwarden
+  vault, or Violentmonkey with a userscript installed, is the test that could answer it.
+
+What scanning real extensions found that our own fixtures never could (each now has a regression test):
+* **Chrome ran a shared shim file only once for several content-script entries**, so an isolated-world content script
+  listed after a main-world one got no Time-Warp and no coverage marker (SponsorBlock reported 0/16 injections while
+  clearly running). Every entry now gets its own shim copy (fixture 15; reverting the fix makes it fail).
+* Hostname hints were dominated by ad-blocker filter lists (uBO Lite carries 167,757 distinct hostnames): data files and
+  data-driven extensions are now down-weighted, a hostname must sit next to a real comparison, and quoted strings such as
+  `"location.href"` in data lists no longer count as code. The scan dropped from 126s to 25s.
+* Localized names (`__MSG_x__`) are resolved; archives that wrap the extension in one folder are accepted (several
+  manifests are refused, not guessed); Chromium's speculative connections to our own decoy hostnames no longer clutter
+  the report.
+
 ## Status
 
 Done: ingest (folder, zip, crx3, with archive limits), per-run canaries, runner with resource guards, matcher, scorer
@@ -243,9 +273,11 @@ Done: ingest (folder, zip, crx3, with archive limits), per-run canaries, runner 
 site-targeted decoys with a per-domain seeded cookie jar, fixtures 01-12.
 
 Next, in priority order:
-1. Version control (install git) and isolation for real samples: WSL2/Docker or a throwaway VM with no network.
-2. A benign corpus (real, reputable extensions) to calibrate the opaque-payload rule and measure false positives.
-3. Carry the virtual clock offset into new page loads; label extension-page traffic.
+1. Isolation for real malicious samples: WSL2/Docker or a throwaway VM with no network (WSL install was postponed: the
+   351 MB download from GitHub was too slow on the previous connection).
+2. Test the cases the fresh-profile corpus cannot reach (unlocked password-manager vault, userscript installed) to learn
+   whether legitimate data-sending is over-flagged; calibrate the opaque-payload rule on real traffic.
+3. Blind red-team fixtures (written by someone who has not seen the detector) to estimate the miss rate honestly.
 4. Early capture: load the extension *after* routes attach (CDP `Extensions.loadUnpacked`) so install-time traffic is seen.
 5. WebSocket frames, reactive decoy generation (observe which selectors an extension queries), DOM monitor.
 6. Batch mode, HTML report, dashboard.

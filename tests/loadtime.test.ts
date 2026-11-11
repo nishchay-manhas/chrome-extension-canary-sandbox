@@ -14,6 +14,15 @@ test('13 load-time date gate: a new page load after the warp must already see th
   assert.ok(leak.t > firstWarpAt(r), 'must fire on a later visit, not during the day-0 session');
 });
 
+test('15 sleeper in an isolated-world entry listed AFTER a main-world entry is still warped (shim ran only once before)', { timeout: 150000 }, async () => {
+  const r = await scan(fx('15-two-entry-content-sleeper'));
+  assert.equal(r.analysis.verdict, 'MALICIOUS', 'the isolated-world sleeper must be warped even though a MAIN entry comes first');
+  assert.ok(r.analysis.leaks.some((l) => l.canaryKind === 'cookie'));
+  assert.ok(r.coverage.visits.every((v) => v.injected === true), 'the coverage marker must be set on every page: ' + JSON.stringify(r.coverage.visits.map((v) => v.injected)));
+  const control = await scan(fx('15-two-entry-content-sleeper'), { timeWarp: false });
+  assert.equal(control.analysis.verdict, 'SAFE', 'without Time-Warp it is dormant');
+});
+
 test('13 control: with Time-Warp off the same extension stays quiet (proves the warp is what triggers it)', { timeout: 150000 }, async () => {
   const r = await scan(fx('13-load-time-date-gate'), { timeWarp: false });
   assert.equal(r.analysis.verdict, 'SAFE');

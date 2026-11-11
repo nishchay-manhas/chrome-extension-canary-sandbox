@@ -23,8 +23,11 @@ const ENDPOINT_RES = [
 ];
 
 /** Code that compares or matches a hostname: strong evidence that a nearby host literal is a TARGET. */
-// (deliberately NOT `===`, `.test(` or `some(`: those appear everywhere in minified library code)
-const GATE_CONTEXT = /location\s*\.\s*(?:host|hostname|href|origin)|\.hostname\b|\.host\b|\.endsWith\(|\.includes\(|\.indexOf\(|\.match\(/;
+// (deliberately NOT `===` alone, `.test(` or `some(`: those appear everywhere in minified library code. A bare `.host`
+// or `.hostname` is also NOT enough: in a list of 160,000 domains some neighbours literally end in `.host`, which made
+// this fire on rule data. Only a real comparison or string-method idiom counts.)
+// The (?<!["'`]) lookbehinds keep a QUOTED token such as "location.href" (an argument in a data list) from counting as code.
+const GATE_CONTEXT = /(?<!["'`\w.])location\s*\.\s*(?:host|hostname|href|origin)\b|(?<!["'`\w.])(?:hostname|host|origin)\s*(?:===?|!==?)|(?:===?|!==?)\s*(?:\w+\.)*(?:hostname|host|origin)\b|\.endsWith\(|\.includes\(|\.indexOf\(|\.match\(/;
 
 const IGNORE_SUFFIXES = [
   // standards, docs, package hosts
@@ -58,9 +61,26 @@ export interface SkippedFile {
   reason: 'file too large' | 'scan budget exhausted' | 'file limit reached';
 }
 
+/** A file listing more distinct hostnames than this is DATA (filter/rule lists, domain databases), not a target list. */
+export const DATA_FILE_HOST_THRESHOLD = 60;
+const DATA_FILE_WEIGHT = 0.1;
+/** below this a host is weak evidence (a lone bare literal, or a rule-list entry): not worth a page visit */
+export const MIN_TARGET_SCORE = 1.0;
+/** more distinct hostnames than this across the whole extension = data-driven (rule lists split over many files) */
+export const DATA_DRIVEN_HOST_COUNT = 150;
+
 export interface HintScan {
   /** best target candidates first */
   hints: string[];
+  /** the same hosts with their score; a host needs MIN_TARGET_SCORE to be worth visiting */
+  scored: Array<{ host: string; score: number; gate: boolean }>;
+  /**
+   * The extension carries so many distinct hostnames overall (ad blockers, privacy lists) that being listed proves
+   * nothing: only a host next to a hostname comparison (`gate`) should be treated as a target.
+   */
+  dataDriven: boolean;
+  /** files whose hostnames were down-weighted because they look like data lists, not code */
+  dataFiles: Array<{ file: string; distinctHosts: number }>;
   scanned: { files: number; bytes: number };
   /** anything that was NOT read: a hostile extension can hide its target list there, so this is reported */
   skipped: SkippedFile[];
@@ -76,10 +96,12 @@ export function scanHostHints(dir: string, limits: Partial<HintLimits> = {}): Hi
   // Ranking = (how target-like the BEST single occurrence is) + (a small, capped bonus for repetition).
   // Frequency alone must never decide: real bundles repeat vendor hosts thousands of times.
   const bestContext = new Map<string, number>();
+  const gateSeen = new Set<string>(); // hosts seen next to a hostname comparison at least once
   const bare = new Map<string, number>();
   const endpointUses = new Map<string, number>();
   const plainUses = new Map<string, number>();
   const skipped: SkippedFile[] = [];
+  const dataFiles: Array<{ file: string; distinctHosts: number }> = [];
   let files = 0;
   let bytes = 0;
 
@@ -101,21 +123,35 @@ export function scanHostHints(dir: string, limits: Partial<HintLimits> = {}): Hi
       bytes += size;
       const text = fs.readFileSync(p, 'utf8');
       const bundled = looksBundled(text);
+      const isJson = e.name.toLowerCase().endsWith('.json');
+      // contributions are collected per file first: whether a file is a short target list or a huge rule list is only
+      // known once all of its hostnames have been seen
+      const local = new Map<string, { ctx: number; bare: number; gate: boolean }>();
       for (const m of text.matchAll(RE)) {
         const h = m[1]!.toLowerCase();
         if (ignored(h)) continue;
         plainUses.set(h, (plainUses.get(h) ?? 0) + 1);
         const at = m.index!;
         const window = text.slice(Math.max(0, at - 160), at + m[0].length + 160);
-        const gate = GATE_CONTEXT.test(window); // sits next to a hostname comparison
+        // sits next to a hostname comparison. Never in a .json file: JSON is data and cannot compare anything, so
+        // a "gate" there is only ever a coincidence in a long list of strings.
+        const gate = !isJson && GATE_CONTEXT.test(window);
         const before = text.slice(Math.max(0, at - 6), at).trimEnd().slice(-1);
         const after = text.slice(at + m[0].length + 1, at + m[0].length + 8).trimStart()[0];
         const inList = (before === '[' || before === ',') && (after === ',' || after === ']'); // element of a string list
         // a hostname check AND list membership together is what a target list looks like
         const ctx = (gate ? 3 : 0) + (inList ? 2 : 0) + (gate && inList ? 3 : 0);
         const weighted = bundled ? ctx * 0.5 : ctx; // inside a bundler's output most strings are third-party
-        if (weighted > (bestContext.get(h) ?? 0)) bestContext.set(h, weighted);
-        bare.set(h, (bare.get(h) ?? 0) + (bundled ? 0.125 : 0.5));
+        const cur = local.get(h) ?? { ctx: 0, bare: 0, gate: false };
+        local.set(h, { ctx: Math.max(cur.ctx, weighted), bare: cur.bare + (bundled ? 0.125 : 0.5), gate: cur.gate || gate });
+      }
+      const dataLike = local.size > DATA_FILE_HOST_THRESHOLD;
+      if (dataLike) dataFiles.push({ file: rel, distinctHosts: local.size });
+      const w = dataLike ? DATA_FILE_WEIGHT : 1;
+      for (const [h, v] of local) {
+        if (v.gate && !dataLike) gateSeen.add(h);
+        if (v.ctx * w > (bestContext.get(h) ?? 0)) bestContext.set(h, v.ctx * w);
+        bare.set(h, (bare.get(h) ?? 0) + v.bare * w);
       }
       for (const re of ENDPOINT_RES) {
         for (const m of text.matchAll(re)) {
@@ -127,13 +163,12 @@ export function scanHostHints(dir: string, limits: Partial<HintLimits> = {}): Hi
   };
   walk(dir);
 
-  const hints = [...bare.keys()]
+  const scored = [...bare.keys()]
     // keep a host only if it appears somewhere other than as a network-call destination
     .filter((h) => (plainUses.get(h) ?? 0) - (endpointUses.get(h) ?? 0) > 0)
-    .map((h) => [h, Math.min(bare.get(h) ?? 0, 1.5) + (bestContext.get(h) ?? 0)] as const)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([h]) => h);
-  return { hints, scanned: { files, bytes }, skipped };
+    .map((h) => ({ host: h, score: Math.min(bare.get(h) ?? 0, 1.5) + (bestContext.get(h) ?? 0), gate: gateSeen.has(h) }))
+    .sort((a, b) => b.score - a.score || a.host.localeCompare(b.host));
+  return { hints: scored.map((s) => s.host), scored, dataDriven: scored.length > DATA_DRIVEN_HOST_COUNT, dataFiles, scanned: { files, bytes }, skipped };
 }
 
 export function extractHostHints(dir: string, limits: Partial<HintLimits> = {}): string[] {

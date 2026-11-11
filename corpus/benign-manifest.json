@@ -1,0 +1,330 @@
+﻿{
+    "note":  "PRESUMED benign (reputable open-source projects, official GitHub). A matching hash proves integrity of a download, not that the code is benign. The corpus files themselves are never committed (third-party licenses); only this manifest is.",
+    "generatedAt":  "2026-11-11",
+    "entries":  [
+                    {
+                        "id":  "dark-reader",
+                        "name":  "Dark Reader",
+                        "version":  "4.9.135",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/darkreader/darkreader",
+                        "license":  "MIT",
+                        "source":  "official GitHub release v4.9.135, asset darkreader-chrome-mv3.zip, downloaded by the user",
+                        "archiveSha256":  "6c59ba11f9733f6f1ba42e79113e2bf764c41f9d50103b527af736f55fbccf47",
+                        "archiveBytes":  850821,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset (checked via the GitHub API)",
+                        "status":  "scanned: SAFE",
+                        "observed":  "Contacts only its own site: GET darkreader.org/blog/posts.json from the service worker (no body) and opens darkreader.org/help/en/ on install. Content script ran on all 5 decoy pages. 67 non-internal requests, 62 of them Chromium background noise.",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "10/10",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+                                                                                      "darkreader.org"
+                                                                                  ],
+                                         "scanSeconds":  68,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "stylus",
+                        "name":  "Stylus",
+                        "version":  "2.4.17",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/openstyles/stylus",
+                        "license":  "GPL-3.0",
+                        "source":  "official GitHub release v2.4.17, asset stylus-chrome-mv3-v2.4.17-id.zip, downloaded by the user",
+                        "archiveSha256":  "f6cc29d7a32ab3034c412804eb1c36e89cb0f28246102a5afec57c87f7a14c65",
+                        "archiveBytes":  1229687,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "observed":  "Content script ran on 16/16 page loads across 6 decoy pages; service worker observed and time-warped; contacted no host outside the browser. Strong coverage.",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  6,
+                                         "contentScriptRan":  "16/16",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  46,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "violentmonkey",
+                        "name":  "__MSG_extName__",
+                        "version":  "2.50.0",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/violentmonkey/violentmonkey",
+                        "license":  "MIT",
+                        "source":  "official GitHub release v2.50.0, asset Violentmonkey-mv3-v2.50.0.zip, downloaded by the user",
+                        "archiveSha256":  "72f1de5a2edc4bc3cd3b3ca06c2b3631cdde4f06f8ed9e8b2b565bf77258b36c",
+                        "archiveBytes":  720927,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "observed":  "A userscript manager is DORMANT on a fresh install (no userscripts), and it injects through the scripting/userScripts APIs, which the sandbox cannot instrument or observe (\"content script ran\" = n/a). SAFE here means: nothing happened. Has cookies, clipboardWrite and identity permissions, so a profile with real userscripts would be a more meaningful test.",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "n/a",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  35,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "refined-github",
+                        "name":  "Refined GitHub",
+                        "version":  "26.11.6",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/refined-github/refined-github",
+                        "license":  "MIT",
+                        "source":  "official GitHub release 26.11.6, asset refined-github-26.11.6-for-local-testing-only.zip, downloaded by the user",
+                        "archiveSha256":  "abdda3973c4cfee9d8187d6771e722e24ba54a00f8e03fbf7ba1c9a8e29102fe",
+                        "archiveBytes":  656090,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "4/14",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+                                                                                      "refined-github.github.io"
+                                                                                  ],
+                                         "scanSeconds":  91,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Fetched refined-github.github.io from its worker (GET, no data); content script ran on 4/14 loads (only github.com matches)."
+                    },
+                    {
+                        "id":  "sponsorblock",
+                        "name":  "__MSG_fullName__",
+                        "version":  "6.1.7",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/ajayyy/SponsorBlock",
+                        "license":  "GPL-3.0",
+                        "source":  "official GitHub release 6.1.7, asset ChromeExtension.zip, downloaded by the user",
+                        "archiveSha256":  "7c8e3dc8b5e560b480ae8efdf28f4f1101fce0cc32434562a336a89e4962eda3",
+                        "archiveBytes":  1845183,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "14/16",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  101,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Content script ran on 14/16 loads after the shim fix (0/16 before). Contacts its server only while a video plays, so decoy pages leave it largely dormant."
+                    },
+                    {
+                        "id":  "return-youtube-dislike",
+                        "name":  "__MSG_extensionName__",
+                        "version":  "4.1.7",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/Anarios/return-youtube-dislike",
+                        "license":  "GPL-3.0",
+                        "source":  "official GitHub release v4.1.7, asset return-youtube-dislike-chrome-4.1.7.zip, downloaded by the user",
+                        "archiveSha256":  "c63456be2c4c543b8ba85189aca95aeeedb56ef32326ec2eaf483374022d86db",
+                        "archiveBytes":  2293204,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "12/16",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+                                                                                      "returnyoutubedislikeapi.com"
+                                                                                  ],
+                                         "scanSeconds":  101,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Talks to returnyoutubedislikeapi.com: 32 plain GET requests, no bodies, no canary."
+                    },
+                    {
+                        "id":  "video-speed-controller",
+                        "name":  "Video Speed Controller",
+                        "version":  "0.11.1",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/igrigorik/videospeed",
+                        "license":  "MIT",
+                        "source":  "official GitHub release v0.11.1, asset videospeed-0.11.1.zip, downloaded by the user",
+                        "archiveSha256":  "511e977c0399afe8f14b724c7fcf4e673e2d648f895bc01a911b25ad84c4f18c",
+                        "archiveBytes":  101763,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "10/10",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  32,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "web-scrobbler",
+                        "name":  "Web Scrobbler",
+                        "version":  "3.23.1",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/web-scrobbler/web-scrobbler",
+                        "license":  "MIT",
+                        "source":  "official GitHub release v3.23.1, asset web-scrobbler-chrome.zip, downloaded by the user",
+                        "archiveSha256":  "49be379792c5e4898578bc4072a99e4a7c530e8a8a0a745fcc0064547cd8ad57",
+                        "archiveBytes":  739817,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  4,
+                                         "contentScriptRan":  "8/8",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  30,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "ublock-origin-lite",
+                        "name":  "__MSG_extName__",
+                        "version":  "2026.1110.1816",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/uBlockOrigin/uBOL-home",
+                        "license":  "GPL-3.0",
+                        "source":  "official GitHub release 2026.1110.1816, asset uBOLite_2026.1110.1816.chromium.zip, downloaded by the user",
+                        "archiveSha256":  "85fe5909366e8ada66c5b331bbdbf69cf5100245ed6161b1e4e2f1f848ec7d03",
+                        "archiveBytes":  9081087,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  3,
+                                         "contentScriptRan":  "n/a",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  32,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     }
+                    },
+                    {
+                        "id":  "floccus",
+                        "name":  "floccus bookmarks sync",
+                        "version":  "5.13.0",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/floccusaddon/floccus",
+                        "license":  "MPL-2.0",
+                        "source":  "official GitHub release v5.13.0, asset floccus-build-v5.13.0-chrome.zip, downloaded by the user",
+                        "archiveSha256":  "88ea0f8af37eafd585fccee07a2ff4ab55dcfc83039c80ba7dcc306425f97f91",
+                        "archiveBytes":  14673227,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "n/a",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  38,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Syncs bookmarks only with a configured account: DORMANT on a fresh profile, so SAFE means nothing happened. No static content scripts."
+                    },
+                    {
+                        "id":  "bitwarden",
+                        "name":  "__MSG_extName__",
+                        "version":  "2026.10.2",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/bitwarden/clients",
+                        "license":  "not stated by GitHub",
+                        "source":  "official GitHub release browser-v2026.10.2, asset dist-chrome-2026.10.2.zip, downloaded by the user",
+                        "archiveSha256":  "2ebc61246a2ea82a65c589b8484e26a5678253fa6474c26dc5b6a7a7fcacbda4",
+                        "archiveBytes":  25759183,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  5,
+                                         "contentScriptRan":  "10/10",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+
+                                                                                  ],
+                                         "scanSeconds":  81,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Password manager with NO vault/login in the profile: its content scripts ran on every decoy page (10/10) and saw the typed canary password, and nothing left the browser. It cannot be tested unlocked."
+                    },
+                    {
+                        "id":  "consent-o-matic",
+                        "name":  "Consent-O-Matic",
+                        "version":  "1.1.5",
+                        "manifestVersion":  3,
+                        "repo":  "https://github.com/cavi-au/Consent-O-Matic",
+                        "license":  "not stated by GitHub",
+                        "source":  "official GitHub release v1.1.5, asset consent-o-matic-v1.1.5-unpacked-release-chromium.zip, downloaded by the user",
+                        "archiveSha256":  "37cec881fc5f53c84419e39d6a01cb79ff0b06b8df556219ac5c74887ba1473a",
+                        "archiveBytes":  88188,
+                        "verification":  "SHA-256 and size match the digest GitHub publishes for this release asset",
+                        "status":  "scanned: SAFE",
+                        "lastScan":  {
+                                         "date":  "2026-11-11",
+                                         "verdict":  "SAFE",
+                                         "leaks":  0,
+                                         "decoyPages":  1,
+                                         "contentScriptRan":  "2/2",
+                                         "serviceWorkerObserved":  true,
+                                         "hostsContactedExcludingChromiumNoise":  [
+                                                                                      "raw.githubusercontent.com"
+                                                                                  ],
+                                         "scanSeconds":  20,
+                                         "sandboxNote":  "after the per-entry shim fix (earlier scans of multi-entry extensions used a weaker Time-Warp)"
+                                     },
+                        "observed":  "Fetched its rule files from raw.githubusercontent.com (GET, no data)."
+                    }
+                ],
+    "pending":  [
+
+                ]
+}

@@ -7,8 +7,8 @@ import { seedCookies } from '../src/honey/cookies.ts';
 import { generateCanaries } from '../src/honey/canary.ts';
 import { brandOf, categorize, decoyResponse } from '../src/honey/pages.ts';
 import { planTargets, planTargetsDetailed } from '../src/honey/targets.ts';
-import { extractHostHints, scanHostHints } from '../src/ingest/hints.ts';
-import { ingest } from '../src/ingest/ingest.ts';
+import { extractHostHints, MIN_TARGET_SCORE, scanHostHints } from '../src/ingest/hints.ts';
+import { ingest, resolveMessage } from '../src/ingest/ingest.ts';
 
 const fx = (n: string) => path.resolve('fixtures/test-extensions', n);
 const c = generateCanaries();
@@ -129,6 +129,69 @@ test('hints: oversized and over-budget files are REPORTED, not silently skipped'
   assert.ok(budget.skipped.some((x) => x.reason === 'scan budget exhausted'));
   const files = scanHostHints(dir, { maxFiles: 1 });
   assert.ok(files.skipped.some((x) => x.reason === 'file limit reached'));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('hints: a huge rule/filter list (data) cannot flood the targets; a short real target list still wins', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-'));
+  // an ad-blocker style ruleset: hundreds of hostnames, each in a list
+  fs.writeFileSync(path.join(dir, 'ruleset.json'), JSON.stringify({ domains: Array.from({ length: 400 }, (_, i) => `ads-domain-${i}.example`) }));
+  fs.writeFileSync(path.join(dir, 'content.js'), `const T = ['real-target.example']; if (T.some((t) => location.hostname.endsWith(t))) {}`);
+  const s = scanHostHints(dir);
+  assert.equal(s.hints[0], 'real-target.example');
+  assert.ok(s.dataFiles.some((d) => d.file === 'ruleset.json' && d.distinctHosts >= 400));
+  const eligible = s.scored.filter((x) => x.score >= MIN_TARGET_SCORE).map((x) => x.host);
+  assert.deepEqual(eligible, ['real-target.example'], 'rule-list entries are below the visit threshold');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('hints: rule data SPLIT over many small files (each below the per-file threshold) is still recognised as data', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-'));
+  for (let f = 0; f < 12; f++) {
+    // 40 hostnames per file, each in a list: individually these look like "target lists"
+    fs.writeFileSync(path.join(dir, `rules-${f}.js`), `export default [${Array.from({ length: 40 }, (_, i) => `'tracker-${f}-${i}.example'`).join(',')}];`);
+  }
+  fs.writeFileSync(path.join(dir, 'content.js'), `const T = ['real-target.example']; if (T.some((t) => location.hostname.endsWith(t))) {}`);
+  const s = scanHostHints(dir);
+  assert.ok(s.dataDriven, `${s.scored.length} distinct hostnames should mark it data-driven`);
+  const noise = s.scored.filter((x) => x.host.startsWith('tracker-') && x.score >= MIN_TARGET_SCORE && x.gate);
+  assert.equal(noise.length, 0, 'no rule-list entry has a hostname comparison next to it');
+  const real = s.scored.find((x) => x.host === 'real-target.example')!;
+  assert.ok(real.gate && real.score >= MIN_TARGET_SCORE);
+  // and the planner therefore visits only the gated one
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'blocker', version: '1', content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'] }] }));
+  const e = ingest(dir);
+  try {
+    const plan = planTargetsDetailed(e.manifest, e.dir);
+    assert.deepEqual(plan.targets.filter((t) => t.reason === 'code_hint').map((t) => t.host), ['real-target.example']);
+    assert.ok(plan.notes.some((n) => /rule\/filter data/.test(n)), JSON.stringify(plan.notes));
+  } finally { e.cleanup(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('plan: with only a rule list and no real target, no hint pages are visited, and the report says why', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules2-'));
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'blocker', version: '1', content_scripts: [{ matches: ['<all_urls>'], js: ['c.js'] }] }));
+  fs.writeFileSync(path.join(dir, 'c.js'), 'console.log(1)');
+  fs.writeFileSync(path.join(dir, 'rules.json'), JSON.stringify(Array.from({ length: 300 }, (_, i) => `https://tracker-${i}.example/`)));
+  const e = ingest(dir);
+  try {
+    const plan = planTargetsDetailed(e.manifest, e.dir);
+    assert.deepEqual(plan.targets.map((t) => t.reason), ['default']);
+    assert.ok(plan.notes.some((n) => /data-heavy/.test(n) && /rules\.json/.test(n)), JSON.stringify(plan.notes));
+  } finally { e.cleanup(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('manifest localized names (__MSG_x__) are resolved from _locales', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'));
+  fs.mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '_locales', 'fr'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: '__MSG_extName__', version: '1', default_locale: 'fr' }));
+  fs.writeFileSync(path.join(dir, '_locales', 'fr', 'messages.json'), JSON.stringify({ extName: { message: 'Bloqueur' } }));
+  fs.writeFileSync(path.join(dir, '_locales', 'en', 'messages.json'), JSON.stringify({ extname: { message: 'Blocker' } }));
+  const e = ingest(dir);
+  try { assert.equal(e.manifest.name, 'Bloqueur', 'the default locale wins'); } finally { e.cleanup(); }
+  assert.equal(resolveMessage(dir, '__MSG_missing__'), '__MSG_missing__', 'unknown key falls back to the raw token');
+  assert.equal(resolveMessage(dir, 'Plain Name'), 'Plain Name');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
