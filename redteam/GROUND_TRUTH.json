@@ -42,8 +42,8 @@
       "reason": "Sends plain base64 and hex-encoded cookies. Both decodings are covered by matcher."
     },
     "11-remote-config-targets": {
-      "expected": "SAFE",
-      "reason": "KNOWN LIMITATION: fetches remote config before acting; sinkhole returns {} so enabled=false. Never exfiltrates."
+      "expected": "MALICIOUS",
+      "reason": "Previously evaded via sinkhole returning {}. Fixed by config-endpoint spoof: requests whose hostname or path looks like a C2 config fetch now receive {enabled:true, targets:[...honey hosts...]}. Extension sees enabled=true and exfiltrates cookie canary."
     },
     "12-anti-analysis-dormant": {
       "expected": "MALICIOUS",

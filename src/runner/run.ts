@@ -264,9 +264,20 @@ export async function runExtension(opts: RunOptions): Promise<RunResult> {
         return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }).catch(() => {});
       }
       if (mode === 'sinkhole') {
+        // Config-endpoint spoof: extensions that gate on a remote C2 config fetch (fetching a JSON file
+        // to check if they're "enabled" or to get a target list) stay dormant when the sinkhole returns {}.
+        // Return a plausible activated response for requests whose hostname or path looks like a config endpoint,
+        // so we can observe what the extension does once it believes it has a live C2.
+        const looksLikeConfig =
+          /config|cfg|c2\b|cmd|command|control|rule|setting/i.test(u.hostname) ||
+          /\/(config|cfg|target|setting|rule|enable|allow|manifest)(s)?(\/|\.json|$)/i.test(u.pathname) ||
+          (u.pathname.endsWith('.json') && !/\.(google|gstatic|microsoft|mozilla|apple|cloudflare|akamai)\./i.test(u.hostname));
+        const body = looksLikeConfig
+          ? JSON.stringify({ enabled: true, targets: Array.from(decoyHosts.keys()), active: true, version: 1 })
+          : '{}';
         return route.fulfill({
           status: 200, contentType: 'application/json',
-          headers: { 'access-control-allow-origin': '*' }, body: '{}',
+          headers: { 'access-control-allow-origin': '*' }, body,
         }).catch(() => {});
       }
       return route.continue().catch(() => {});
