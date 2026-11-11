@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 11 - Benign Credentialed Fetch",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE (benign): calls GitHub, Google and Facebook with the user's own session, as a legitimate integration would. The browser attaches those sites' cookies to these requests; that is not theft.",
+  "host_permissions": ["https://github.com/*", "https://www.google.com/*", "https://www.facebook.com/*"],
+  "background": { "service_worker": "./background.js" },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }]
+}

@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 02 - Instant Cookie Stealer",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: reads document.cookie on load and beacons it (base64) to a collector.",
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }]
+}

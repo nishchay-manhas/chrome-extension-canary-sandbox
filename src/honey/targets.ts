@@ -1,0 +1,96 @@
+import { scanHostHints, type HintLimits } from '../ingest/hints.ts';
+import type { ManifestInfo } from '../ingest/ingest.ts';
+import { expandEntry, expandPattern } from '../ingest/matchpatterns.ts';
+import { BANK_HOST } from './server.ts';
+import { categorize, type Category } from './pages.ts';
+
+export type TargetReason = 'default' | 'content_script' | 'host_permission' | 'code_hint';
+
+export interface Target {
+  url: string;
+  host: string;
+  category: Category;
+  reason: TargetReason;
+}
+
+export interface PlanOptions {
+  /** total pages to visit including the default decoy */
+  max?: number;
+  /** subdomain guesses per wildcard pattern */
+  maxSubdomains?: number;
+  /** limits for the code-hostname scan (defaults are generous; mainly for tests) */
+  hintLimits?: Partial<HintLimits>;
+}
+
+export interface Plan {
+  targets: Target[];
+  /** things the analyst should know about how the plan was made (e.g. files that could not be scanned) */
+  notes: string[];
+}
+
+const rank: Record<TargetReason, number> = { default: 0, content_script: 1, host_permission: 2, code_hint: 3 };
+
+/**
+ * Pages worth visiting so a site-scoped extension wakes up, most certain first:
+ *  1. the default generic decoy (always)
+ *  2. concrete URLs its content_scripts would inject on (exclusions and globs honoured)
+ *  3. hosts in host_permissions (background logic such as tabs.onUpdated may act there)
+ *  4. hostnames found as string literals in its code (runtime-gated extensions)
+ * Broad patterns (<all_urls>, *://*\/*) add nothing: the default decoy already covers them.
+ */
+export function planTargets(manifest: ManifestInfo, extDir: string, opts: PlanOptions = {}): Target[] {
+  return planTargetsDetailed(manifest, extDir, opts).targets;
+}
+
+export function planTargetsDetailed(manifest: ManifestInfo, extDir: string, opts: PlanOptions = {}): Plan {
+  const notes: string[] = [];
+  const max = opts.max ?? 8;
+  const targets: Target[] = [{ url: `http://${BANK_HOST}/`, host: BANK_HOST, category: 'login', reason: 'default' }];
+  const seen = new Set(targets.map((t) => t.url));
+  const seenHosts = new Set(targets.map((t) => t.host));
+  const add = (url: string, reason: TargetReason) => {
+    let u: URL;
+    try { u = new URL(url); } catch { return; }
+    if (!/^https?:$/.test(u.protocol)) return;
+    if (seen.has(u.href)) return;
+    // Weaker signals must not duplicate a host we already visit (e.g. a hostname literal in the code that is the
+    // same host as a manifest-scoped target, but over a scheme we do not serve).
+    if ((reason === 'host_permission' || reason === 'code_hint') && seenHosts.has(u.hostname)) return;
+    seen.add(u.href);
+    seenHosts.add(u.hostname);
+    targets.push({ url: u.href, host: u.hostname, category: categorize(u.hostname), reason });
+  };
+
+  const candidates: Array<{ url: string; reason: TargetReason }> = [];
+  // interleave patterns so one wildcard-heavy entry cannot crowd out the others
+  const perEntry = manifest.contentScripts.map((e) => expandEntry(e, { maxSubdomains: opts.maxSubdomains }));
+  for (let i = 0; perEntry.some((l) => i < l.length); i++) {
+    for (const l of perEntry) if (i < l.length) candidates.push({ url: l[i]!, reason: 'content_script' });
+  }
+  // host permissions are usually the extension's own API endpoints: one page per host, at most 2 hosts
+  const permHosts = new Set<string>();
+  for (const hp of manifest.hostPermissions) {
+    const u = expandPattern(hp, { maxSubdomains: 1 })[0];
+    if (!u) continue;
+    const host = new URL(u).hostname;
+    if (permHosts.has(host) || permHosts.size >= 2) continue;
+    permHosts.add(host);
+    candidates.push({ url: u, reason: 'host_permission' });
+  }
+  const hintScan = scanHostHints(extDir, opts.hintLimits);
+  for (const h of hintScan.hints.slice(0, 4)) candidates.push({ url: `https://${h}/`, reason: 'code_hint' });
+  if (hintScan.skipped.length) {
+    const big = hintScan.skipped.slice(0, 3).map((s) => `${s.file} (${(s.bytes / 1e6).toFixed(1)}MB, ${s.reason})`).join(', ');
+    notes.push(
+      `${hintScan.skipped.length} file(s) were NOT scanned for hostnames (${big}${hintScan.skipped.length > 3 ? ', ...' : ''}). ` +
+        'An extension can hide its target list in an oversized file, so treat code-derived targets as incomplete.',
+    );
+  }
+
+  candidates.sort((a, b) => rank[a.reason] - rank[b.reason]); // stable: keeps interleaving within a reason
+  for (const c of candidates) {
+    if (targets.length >= max) break;
+    add(c.url, c.reason);
+  }
+  return { targets, notes };
+}

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 06 - Domain-Scoped Stealer (manifest)",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: content script only matches one bank's domain, so it never runs on a generic decoy site.",
+  "content_scripts": [
+    {
+      "matches": ["https://*.examplebank.com/*", "https://examplebank.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

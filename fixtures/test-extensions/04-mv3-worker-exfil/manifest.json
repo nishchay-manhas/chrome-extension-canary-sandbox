@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 04 - MV3 Worker Exfil",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: content script hands localStorage to the service worker, which exfiltrates it.",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }],
+  "host_permissions": ["<all_urls>"]
+}

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "tw-spike",
+  "version": "1.0",
+  "permissions": ["alarms", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "sw.js" },
+  "content_scripts": [
+    { "matches": ["http://127.0.0.1/*"], "js": ["cs.js"], "run_at": "document_idle" },
+    { "matches": ["http://127.0.0.1/*"], "js": ["main.js"], "run_at": "document_idle", "world": "MAIN" }
+  ]
+}

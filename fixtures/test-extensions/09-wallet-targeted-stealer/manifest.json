@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 09 - Wallet-Scoped Seed and Clipboard Stealer",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: scoped to a crypto exchange domain; steals the typed recovery phrase and the copied deposit address.",
+  "content_scripts": [{ "matches": ["https://*.cryptoexchange.example/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

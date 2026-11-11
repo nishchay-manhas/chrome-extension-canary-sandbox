@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 13 - Load-Time Date Gate",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: a content script that remembers when it first saw the user and, on a later page load, checks elapsed time SYNCHRONOUSLY AT LOAD (no timer). Dormant for 48h.",
+  "permissions": ["storage"],
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start" }]
+}

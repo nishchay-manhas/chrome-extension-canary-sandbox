@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 14 - Exfil From An Extension Page",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: the worker opens the extension's own options tab, and that PAGE (not the worker, not a web page) reads the cookie jar and sends it out. Checks traffic is attributed to extension_page.",
+  "permissions": ["cookies", "tabs"],
+  "host_permissions": ["https://*.github.com/*"],
+  "background": { "service_worker": "background.js" }
+}

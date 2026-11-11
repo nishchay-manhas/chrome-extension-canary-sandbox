@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 05 - Sleeper Alarm Cookie Theft",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: clean for 48h by install timestamp, then a recurring alarm dumps the cookie jar to a collector.",
+  "permissions": ["alarms", "storage", "cookies"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" }
+}

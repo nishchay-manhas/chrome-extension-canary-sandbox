@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 10 - Exfil To A Decoy Host",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: scoped to examplebank.com, but sends the loot to OTHER examplebank.com hostnames, which are also decoy hosts. Guards against 'traffic to a decoy host is internal' blind spots.",
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["https://*.examplebank.com/*"],
+  "content_scripts": [{ "matches": ["https://*.examplebank.com/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

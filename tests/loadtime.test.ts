@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { scan } from '../src/scan.ts';
+
+const fx = (n: string) => path.resolve('fixtures/test-extensions', n);
+const firstWarpAt = (r: Awaited<ReturnType<typeof scan>>) => r.coverage.actions.find((a) => a.kind === 'warp')?.t ?? Infinity;
+
+test('13 load-time date gate: a new page load after the warp must already see the warped clock', { timeout: 150000 }, async () => {
+  const r = await scan(fx('13-load-time-date-gate'));
+  assert.equal(r.analysis.verdict, 'MALICIOUS', 'the gate is evaluated at load; the clock must be warped BEFORE the page runs');
+  const leak = r.analysis.leaks.find((l) => l.canaryKind === 'cookie');
+  assert.ok(leak, 'cookie canary must be found');
+  assert.ok(leak.t > firstWarpAt(r), 'must fire on a later visit, not during the day-0 session');
+});
+
+test('13 control: with Time-Warp off the same extension stays quiet (proves the warp is what triggers it)', { timeout: 150000 }, async () => {
+  const r = await scan(fx('13-load-time-date-gate'), { timeWarp: false });
+  assert.equal(r.analysis.verdict, 'SAFE');
+});
