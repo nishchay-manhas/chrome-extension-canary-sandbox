@@ -42,10 +42,28 @@ export function planTargets(manifest: ManifestInfo, extDir: string, opts: PlanOp
   return planTargetsDetailed(manifest, extDir, opts).targets;
 }
 
+/**
+ * High-value real-world sites always visited regardless of the extension's manifest.
+ * Catches domain-gated stealers that only activate on well-known hostnames.
+ * Cookie canaries for these domains are also pre-seeded by seedCookies() so jar-stealers
+ * (chrome.cookies.getAll) are covered even without a page visit.
+ */
+export const REAL_DEFAULT_TARGETS: Target[] = [
+  { url: 'https://mail.google.com/', host: 'mail.google.com', category: 'webmail', reason: 'default' },
+  { url: 'https://coinbase.com/',    host: 'coinbase.com',    category: 'wallet',  reason: 'default' },
+  { url: 'https://facebook.com/',   host: 'facebook.com',    category: 'social',  reason: 'default' },
+  { url: 'https://paypal.com/',     host: 'paypal.com',      category: 'login',   reason: 'default' },
+];
+
 export function planTargetsDetailed(manifest: ManifestInfo, extDir: string, opts: PlanOptions = {}): Plan {
   const notes: string[] = [];
-  const max = opts.max ?? 8;
-  const targets: Target[] = [{ url: `http://${BANK_HOST}/`, host: BANK_HOST, category: 'login', reason: 'default' }];
+  const max = opts.max ?? 12;
+  // Default sites are always included first, but still respect the cap so { max: N } tests stay predictable.
+  const defaults: Target[] = [
+    { url: `http://${BANK_HOST}/`, host: BANK_HOST, category: 'login', reason: 'default' },
+    ...REAL_DEFAULT_TARGETS,
+  ];
+  const targets: Target[] = defaults.slice(0, max);
   const seen = new Set(targets.map((t) => t.url));
   const seenHosts = new Set(targets.map((t) => t.host));
   const add = (url: string, reason: TargetReason) => {

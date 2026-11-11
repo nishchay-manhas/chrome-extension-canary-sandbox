@@ -176,7 +176,7 @@ test('plan: with only a rule list and no real target, no hint pages are visited,
   const e = ingest(dir);
   try {
     const plan = planTargetsDetailed(e.manifest, e.dir);
-    assert.deepEqual(plan.targets.map((t) => t.reason), ['default']);
+    assert.ok(plan.targets.every((t) => t.reason === 'default'), 'with no real code hints, only default targets are visited');
     assert.ok(plan.notes.some((n) => /data-heavy/.test(n) && /rules\.json/.test(n)), JSON.stringify(plan.notes));
   } finally { e.cleanup(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -227,8 +227,8 @@ test('planTargets: default first; manifest-scoped hosts next; broad patterns add
   const e1 = ingest(fx('01-benign-darkmode'));
   assert.deepEqual(
     planTargets(e1.manifest, e1.dir).map((t) => t.reason),
-    ['default', 'host_permission'],
-    '<all_urls> content script adds nothing; its one specific host permission adds one page',
+    ['default', 'default', 'default', 'default', 'default', 'host_permission'],
+    '<all_urls> content script adds nothing; its one specific host permission adds one page (after 5 defaults)',
   );
 });
 
