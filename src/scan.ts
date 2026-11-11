@@ -50,7 +50,7 @@ export async function scan(input: string, opts: ScanOptions = {}): Promise<ScanR
   const canaries = generateCanaries();
   const mode = opts.mode ?? 'sinkhole';
   try {
-    const plan = planTargetsDetailed(ext.manifest, ext.dir, { max: opts.siteTargeting === false ? 1 : (opts.maxTargets ?? 8) });
+    const plan = planTargetsDetailed(ext.manifest, ext.dir, { max: opts.siteTargeting === false ? 1 : (opts.maxTargets ?? 20) });
     const targets = plan.targets;
     const run = await runExtension({
       extensionDir: ext.dir, canaries, mode, headless: opts.headless, chromePath: opts.chromePath,

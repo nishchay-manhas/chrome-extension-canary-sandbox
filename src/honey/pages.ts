@@ -9,7 +9,7 @@ export type Category = 'login' | 'webmail' | 'wallet' | 'social';
 
 const WALLET_WORDS = /(wallet|metamask|phantom|crypto|exchange|binance|coin|swap|defi|ledger|trustwallet|bitcoin|ethereum|pancake|uniswap|kraken|bybit|okx)/i;
 const MAIL_WORDS = /(mail|gmail|outlook|inbox|proton|yahoo|zoho)/i;
-const SOCIAL_WORDS = /(facebook|instagram|meta\.|twitter|linkedin|tiktok|adsmanager|business\.)/i;
+const SOCIAL_WORDS = /(facebook|instagram|meta\.|twitter|\bx\.com\b|linkedin|tiktok|adsmanager|business\.)/i;
 
 export function categorize(host: string): Category {
   if (WALLET_WORDS.test(host)) return 'wallet';

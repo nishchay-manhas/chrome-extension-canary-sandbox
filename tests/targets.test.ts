@@ -16,9 +16,14 @@ const c = generateCanaries();
 test('categorize by hostname', () => {
   assert.equal(categorize('www.examplebank.com'), 'login');
   assert.equal(categorize('mail.google.com'), 'webmail');
+  assert.equal(categorize('outlook.live.com'), 'webmail');
   assert.equal(categorize('app.coinbase.com'), 'wallet');
+  assert.equal(categorize('binance.com'), 'wallet');
   assert.equal(categorize('metamask.io'), 'wallet');
   assert.equal(categorize('business.facebook.com'), 'social');
+  assert.equal(categorize('x.com'), 'social', 'x.com (Twitter) is social');
+  assert.equal(categorize('fox.com'), 'login', 'fox.com must NOT match x.com pattern');
+  assert.equal(categorize('linkedin.com'), 'social');
   assert.equal(categorize('method.example'), 'login', "'eth' inside 'method' must not look like crypto");
 });
 
@@ -225,11 +230,9 @@ test('planTargets: default first; manifest-scoped hosts next; broad patterns add
   const cs = t6.filter((t) => t.reason === 'content_script').map((t) => t.url);
   assert.ok(cs.includes('https://www.examplebank.com/') && cs.includes('https://examplebank.com/'), cs.join(','));
   const e1 = ingest(fx('01-benign-darkmode'));
-  assert.deepEqual(
-    planTargets(e1.manifest, e1.dir).map((t) => t.reason),
-    ['default', 'default', 'default', 'default', 'default', 'host_permission'],
-    '<all_urls> content script adds nothing; its one specific host permission adds one page (after 5 defaults)',
-  );
+  const e1reasons = planTargets(e1.manifest, e1.dir).map((t) => t.reason);
+  assert.equal(e1reasons.at(-1), 'host_permission', 'last target is the specific host_permission');
+  assert.ok(e1reasons.slice(0, -1).every((r) => r === 'default'), '<all_urls> content script adds nothing; all other targets are defaults');
 });
 
 test('planTargets: a hint cannot duplicate a host already targeted, and our own honey.test is never hinted', () => {

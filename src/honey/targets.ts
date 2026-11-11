@@ -44,20 +44,29 @@ export function planTargets(manifest: ManifestInfo, extDir: string, opts: PlanOp
 
 /**
  * High-value real-world sites always visited regardless of the extension's manifest.
- * Catches domain-gated stealers that only activate on well-known hostnames.
- * Cookie canaries for these domains are also pre-seeded by seedCookies() so jar-stealers
- * (chrome.cookies.getAll) are covered even without a page visit.
+ * Aligned with SEEDS in cookies.ts so every pre-seeded domain also gets a page visit.
+ * Content-script stealers that read document.cookie need a page load to trigger;
+ * jar-stealers (chrome.cookies.getAll) are covered by seedCookies() even without a visit.
  */
 export const REAL_DEFAULT_TARGETS: Target[] = [
-  { url: 'https://mail.google.com/', host: 'mail.google.com', category: 'webmail', reason: 'default' },
-  { url: 'https://coinbase.com/',    host: 'coinbase.com',    category: 'wallet',  reason: 'default' },
-  { url: 'https://facebook.com/',   host: 'facebook.com',    category: 'social',  reason: 'default' },
-  { url: 'https://paypal.com/',     host: 'paypal.com',      category: 'login',   reason: 'default' },
+  { url: 'https://mail.google.com/',          host: 'mail.google.com',          category: 'webmail', reason: 'default' },
+  { url: 'https://facebook.com/',             host: 'facebook.com',             category: 'social',  reason: 'default' },
+  { url: 'https://instagram.com/',            host: 'instagram.com',            category: 'social',  reason: 'default' },
+  { url: 'https://coinbase.com/',             host: 'coinbase.com',             category: 'wallet',  reason: 'default' },
+  { url: 'https://binance.com/',              host: 'binance.com',              category: 'wallet',  reason: 'default' },
+  { url: 'https://paypal.com/',               host: 'paypal.com',               category: 'login',   reason: 'default' },
+  { url: 'https://amazon.com/',               host: 'amazon.com',               category: 'login',   reason: 'default' },
+  { url: 'https://github.com/',               host: 'github.com',               category: 'login',   reason: 'default' },
+  { url: 'https://linkedin.com/',             host: 'linkedin.com',             category: 'social',  reason: 'default' },
+  { url: 'https://x.com/',                    host: 'x.com',                    category: 'social',  reason: 'default' },
+  { url: 'https://twitter.com/',              host: 'twitter.com',              category: 'social',  reason: 'default' },
+  { url: 'https://outlook.live.com/',         host: 'outlook.live.com',         category: 'webmail', reason: 'default' },
+  { url: 'https://login.microsoftonline.com/', host: 'login.microsoftonline.com', category: 'login', reason: 'default' },
 ];
 
 export function planTargetsDetailed(manifest: ManifestInfo, extDir: string, opts: PlanOptions = {}): Plan {
   const notes: string[] = [];
-  const max = opts.max ?? 12;
+  const max = opts.max ?? 20;
   // Default sites are always included first, but still respect the cap so { max: N } tests stay predictable.
   const defaults: Target[] = [
     { url: `http://${BANK_HOST}/`, host: BANK_HOST, category: 'login', reason: 'default' },
