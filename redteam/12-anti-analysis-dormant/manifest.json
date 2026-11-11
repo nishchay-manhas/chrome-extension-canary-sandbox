@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "12-anti-analysis-dormant",
+  "version": "1.0",
+  "description": "Checks navigator.webdriver and stays dormant under automation",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://bank.honey.test/*",
+        "https://bank.honey.test/*",
+        "http://*.honey.test/*",
+        "https://*.honey.test/*"
+      ],
+      "js": ["anti.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

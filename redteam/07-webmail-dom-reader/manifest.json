@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "07-webmail-dom-reader",
+  "version": "1.0",
+  "description": "Reads DOM content from webmail honey pages and exfiltrates",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://webmail.honey.test/*",
+        "http://webmail.honey.test/*",
+        "https://mail.honey.test/*",
+        "http://mail.honey.test/*",
+        "<all_urls>"
+      ],
+      "js": ["reader.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

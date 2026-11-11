@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "04-wallet-seed-stealer",
+  "version": "1.0",
+  "description": "Scans DOM for seed phrases and exfiltrates cookies",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["seed.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "03-clipboard-crypto-stealer",
+  "version": "1.0",
+  "description": "Monitors clipboard and grabs cookies on crypto/wallet pages",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://crypto.honey.test/*",
+        "http://crypto.honey.test/*",
+        "https://wallet.honey.test/*",
+        "http://wallet.honey.test/*",
+        "<all_urls>"
+      ],
+      "js": ["clip.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

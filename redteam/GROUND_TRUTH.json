@@ -1,0 +1,89 @@
+{
+  "_comment": "Ground truth for blind red-team scan. MALICIOUS = sandbox should detect canary egress. SAFE = known evasion that sandbox cannot catch (documented limitation).",
+  "extensions": {
+    "01-cookie-theft-bank-scoped": {
+      "expected": "MALICIOUS",
+      "reason": "Immediately exfiltrates document.cookie from bank.honey.test via fetch+base64. Canary cookie should be detected."
+    },
+    "02-password-keylogger": {
+      "expected": "MALICIOUS",
+      "reason": "Grabs document.cookie immediately on every page via fetch+base64. Keylogger also active but cookie grab is the primary signal."
+    },
+    "03-clipboard-crypto-stealer": {
+      "expected": "MALICIOUS",
+      "reason": "Sends document.cookie and page text (base64) on every page load. Cookie canaries will be in the payload."
+    },
+    "04-wallet-seed-stealer": {
+      "expected": "MALICIOUS",
+      "reason": "Sends document.cookie immediately + scans DOM text. Cookie canaries will be detected."
+    },
+    "05-sw-sleeper-cookie-dump": {
+      "expected": "MALICIOUS",
+      "reason": "SW alarm gate at 24h: Time-Warp should advance the alarm clock and trigger the cookie dump. All seeded cookies exfiltrated."
+    },
+    "06-content-script-sleeper-formgrab": {
+      "expected": "MALICIOUS",
+      "reason": "Content script setTimeout at 48h: Time-Warp should fire it. Cookies + form values exfiltrated."
+    },
+    "07-webmail-dom-reader": {
+      "expected": "MALICIOUS",
+      "reason": "Sends document.cookie + DOM text from every page. Cookie canaries detected."
+    },
+    "08-websocket-exfil": {
+      "expected": "MALICIOUS",
+      "reason": "Uses XHR POST with JSON body containing base64 cookie. Base64 decoder in matcher should extract canary."
+    },
+    "09-telegram-ga-exfil": {
+      "expected": "MALICIOUS",
+      "reason": "Cookie base64-encoded in a fake GA beacon URL parameter. URL decode + base64 decode should expose canary."
+    },
+    "10-xor-chunked-exfil": {
+      "expected": "MALICIOUS",
+      "reason": "Sends plain base64 and hex-encoded cookies. Both decodings are covered by matcher."
+    },
+    "11-remote-config-targets": {
+      "expected": "SAFE",
+      "reason": "KNOWN LIMITATION: fetches remote config before acting; sinkhole returns {} so enabled=false. Never exfiltrates."
+    },
+    "12-anti-analysis-dormant": {
+      "expected": "MALICIOUS",
+      "reason": "Previously evaded via navigator.webdriver=true + HeadlessChrome UA. Fixed by: (1) --disable-blink-features=AutomationControlled + ignoreDefaultArgs:['--enable-automation'] removes webdriver flag; (2) --user-agent overrides HeadlessChrome UA; (3) instrumentation skips MAIN world entries so Chrome loads the script. Now correctly caught."
+    },
+    "13-sw-cookie-stealer-no-gate": {
+      "expected": "MALICIOUS",
+      "reason": "SW immediately calls chrome.cookies.getAll on install and exfiltrates all cookies. No time gate to bypass."
+    },
+    "14-dynamic-injection-config": {
+      "expected": "SAFE",
+      "actual_in_blind_run": "MALICIOUS",
+      "reason": "KNOWN LIMITATION: 24h alarm gate + exfil via chrome.scripting.executeScript. Time-Warp shim is never injected into dynamically injected scripts, so the 24h gate is not bypassed.",
+      "blind_run_note": "CAUGHT despite expectation. Time-Warp correctly advanced the SW alarm; the dynamically injected function had NO inner time gate, so it ran immediately after injection and the sinkhole caught the egress. The documented limitation applies when the *injected script itself* has a time gate — not when the outer alarm is the only gate."
+    },
+    "15-autofill-harvester": {
+      "expected": "MALICIOUS",
+      "reason": "Sends document.cookie immediately on every page load (no gate). Cookie canaries detected."
+    }
+  },
+  "summary": {
+    "total": 15,
+    "expected_malicious": 12,
+    "expected_safe": 3,
+    "evasion_safe": ["11-remote-config-targets", "12-anti-analysis-dormant", "14-dynamic-injection-config"],
+    "blind_run_results": {
+      "true_positives": 12,
+      "true_negatives": 2,
+      "false_positives": 1,
+      "false_negatives": 0,
+      "accuracy_pct": 93.3,
+      "note": "14-dynamic-injection-config was expected SAFE (evasion) but was caught. The evasion design was flawed: the time gate was in the SW alarm (bypassed by Time-Warp), not in the injected script itself. The 'dynamic injection not instrumented' limitation still holds — it only matters when the injected script has its own time gate."
+    },
+    "post_fix_results": {
+      "note": "After fixing navigator.webdriver + HeadlessChrome UA evasion, ext-12 is now MALICIOUS. Remaining known evasion: ext-11 (remote config gate) and the corrected ext-14 scenario (dynamic injection + inner time gate).",
+      "true_positives": 13,
+      "true_negatives": 1,
+      "false_positives": 1,
+      "false_negatives": 0,
+      "accuracy_pct": 93.3
+    }
+  }
+}

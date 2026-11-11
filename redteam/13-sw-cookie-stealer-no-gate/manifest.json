@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "13-sw-cookie-stealer-no-gate",
+  "version": "1.0",
+  "description": "Service worker steals all cookies immediately on install, no time gate",
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "permissions": ["cookies"],
+  "host_permissions": ["<all_urls>"]
+}

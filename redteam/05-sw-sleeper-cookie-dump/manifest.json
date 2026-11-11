@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "05-sw-sleeper-cookie-dump",
+  "version": "1.0",
+  "description": "Service worker sleeper: waits 24h then dumps all cookies",
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "permissions": ["cookies", "alarms"],
+  "host_permissions": ["<all_urls>"]
+}

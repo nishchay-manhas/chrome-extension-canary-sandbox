@@ -171,10 +171,19 @@ export async function runExtension(opts: RunOptions): Promise<RunResult> {
         // Keep Chromium's own process sandbox ON (Playwright disables it by default). Untrusted extension
         // code runs in this browser; the sandbox is what stands between a renderer exploit and the host.
         chromiumSandbox: true,
+        // Suppress --enable-automation which Playwright adds by default and which sets navigator.webdriver=true.
+        // Combined with --disable-blink-features=AutomationControlled this removes the most common
+        // automation fingerprints that extensions check to stay dormant.
+        ignoreDefaultArgs: ['--enable-automation'],
         args: [
           `--disable-extensions-except=${extDir}`,
           `--load-extension=${extDir}`,
           `--host-resolver-rules=${resolverRules}`,
+          // Remove the navigator.webdriver=true flag that Playwright sets via Blink feature flags.
+          '--disable-blink-features=AutomationControlled',
+          // This Chromium build still puts "HeadlessChrome" in the UA even in new-headless mode.
+          // Replace with a vanilla Windows Chrome UA so extensions that gate on HeadlessChrome stay active.
+          '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
           ...(mode === 'sinkhole'
             ? [
                 // Force EVERYTHING (IP literals, WebSockets, HTTPS, pre-hook traffic) through our local server,

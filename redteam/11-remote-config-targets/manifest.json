@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "11-remote-config-targets",
+  "version": "1.0",
+  "description": "Fetches remote config before acting — sinkhole returns {} so it stays silent",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["config.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

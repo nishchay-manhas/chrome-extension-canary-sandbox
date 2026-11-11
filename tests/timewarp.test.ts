@@ -161,13 +161,20 @@ test('instrumentExtension: every content-script entry gets its OWN shim file (a 
   const inst = instrumentExtension(tmp);
   try {
     const m = JSON.parse(fs.readFileSync(path.join(inst.dir, 'manifest.json'), 'utf8'));
-    const shims = m.content_scripts.map((c: any) => c.js[0]);
-    assert.equal(new Set(shims).size, 3, `shim file names must be distinct, got ${shims.join(', ')}`);
-    for (const s of shims) {
+    // MAIN world entries must NOT be shimmed: the shim uses chrome.runtime APIs unavailable in MAIN world
+    // and prepending it causes Chrome to silently drop the entire entry.
+    const [mainEntry, isoEntry, idleEntry] = m.content_scripts;
+    assert.deepEqual(mainEntry.js, ['main.js'], 'MAIN world entry must not have a shim prepended');
+    // Isolated entries each get their own distinct shim
+    const isoShim = isoEntry.js[0];
+    const idleShim = idleEntry.js[0];
+    assert.notEqual(isoShim, idleShim, `shim file names must be distinct, got ${isoShim} and ${idleShim}`);
+    for (const s of [isoShim, idleShim]) {
       assert.ok(fs.existsSync(path.join(inst.dir, s)), `${s} must exist`);
       assert.equal(fs.readFileSync(path.join(inst.dir, s), 'utf8'), SHIM_SOURCE);
     }
-    assert.deepEqual(m.content_scripts.map((c: any) => c.js.slice(1)), [['main.js'], ['iso.js'], ['idle.js']], 'original scripts keep their order');
+    assert.deepEqual(isoEntry.js.slice(1), ['iso.js'], 'iso entry original script must follow the shim');
+    assert.deepEqual(idleEntry.js.slice(1), ['idle.js'], 'idle entry original script must follow the shim');
   } finally {
     inst.cleanup();
     fs.rmSync(tmp, { recursive: true, force: true });

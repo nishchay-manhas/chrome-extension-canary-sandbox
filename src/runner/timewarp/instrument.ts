@@ -35,13 +35,17 @@ export function instrumentExtension(srcDir: string): Instrumented {
     // same file, Chrome was observed to run it only once (an extension's isolated-world copy never executed in
     // SponsorBlock), which silently disabled Time-Warp and the coverage marker for that extension.
     let cs = 0;
+    let csSkipped = 0;
     for (const entry of m.content_scripts ?? []) {
+      // MAIN world entries cannot use the shim: `chrome.runtime` is unavailable there and
+      // prepending the shim file causes Chrome to silently drop the entire entry. Skip them.
+      if (entry.world === 'MAIN') { csSkipped++; continue; }
       const own = `__tw_shim_${cs}.js`;
       fs.writeFileSync(path.join(dir, own), SHIM_SOURCE);
       entry.js = [own, ...(entry.js ?? [])];
       cs++;
     }
-    notes.push(`content scripts instrumented: ${cs}`);
+    notes.push(`content scripts instrumented: ${cs}${csSkipped ? `, skipped ${csSkipped} MAIN-world entries` : ''}`);
 
     const sw: string | undefined = m.background?.service_worker;
     if (sw) {

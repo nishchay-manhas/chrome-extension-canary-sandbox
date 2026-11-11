@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "10-xor-chunked-exfil",
+  "version": "1.0",
+  "description": "XOR-encodes cookies then base64s them and exfiltrates in chunks",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["xor.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

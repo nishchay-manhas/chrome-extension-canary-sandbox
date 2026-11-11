@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "06-content-script-sleeper-formgrab",
+  "version": "1.0",
+  "description": "Content script sleeper: waits 48h then grabs form inputs and cookies",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["sleep.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["<all_urls>"]
+}
