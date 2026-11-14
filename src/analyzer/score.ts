@@ -3,7 +3,7 @@ import type { JarCanary } from '../honey/cookies.ts';
 import type { NetEvent } from '../telemetry/types.ts';
 import { findCanaries } from './matcher.ts';
 
-export type Verdict = 'SAFE' | 'SUSPICIOUS' | 'MALICIOUS';
+export type Verdict = 'SAFE' | 'SUSPICIOUS' | 'MALICIOUS' | 'INCONCLUSIVE';
 
 export interface AnalyzeOptions {
   /** per-domain cookie canaries that were pre-seeded into the browser profile */
@@ -69,6 +69,30 @@ function opaqueTokens(ev: NetEvent): string[] {
   return out;
 }
 
+/** Leaf values of at most 2 characters from the query string and a JSON/form body, tagged by field name. */
+function fragmentsOf(ev: NetEvent): Array<{ field: string; value: string }> {
+  const out: Array<{ field: string; value: string }> = [];
+  const walk = (field: string, v: unknown, depth: number) => {
+    if (depth > 4) return;
+    if (typeof v === 'string' || typeof v === 'number') {
+      const s = String(v);
+      if (s.length > 0 && s.length <= 2) out.push({ field, value: s });
+      else if (typeof v === 'string' && s.length > 2 && /^[[{]/.test(s)) {
+        try { walk(field, JSON.parse(s), depth + 1); } catch { /* not JSON */ }
+      }
+    } else if (Array.isArray(v)) for (const x of v) walk(field, x, depth + 1);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(k, x, depth + 1);
+  };
+  try { for (const [k, v] of new URL(ev.url).searchParams) walk(k, v, 0); } catch { /* bad URL */ }
+  if (ev.body?.length && ev.body.length < 4096) {
+    const txt = ev.body.toString('utf8');
+    try { walk('body', JSON.parse(txt), 0); } catch {
+      for (const [k, v] of new URLSearchParams(txt)) walk(k, v, 0);
+    }
+  }
+  return out;
+}
+
 export function analyze(events: NetEvent[], canaries: CanarySet, opts: AnalyzeOptions = {}): Analysis {
   const jar = opts.jar ?? [];
   const canaryList = [...Object.values(canaries), ...jar];
@@ -127,6 +151,36 @@ export function analyze(events: NetEvent[], canaries: CanarySet, opts: AnalyzeOp
           eventId: ev.id, t: ev.t, source: ev.source, method: ev.method, url: ev.url,
         });
       }
+    }
+  }
+
+  // Fragmented exfiltration (e.g. a keylogger posting one key per request): no single request holds the canary, so
+  // rebuild, per destination host and field name, the stream of tiny values in time order and search that.
+  const streams = new Map<string, { text: string; last: NetEvent; ids: number[] }>();
+  for (const ev of [...unique].sort((a, b) => a.t - b.t)) {
+    let host = '';
+    try { host = new URL(ev.url).hostname; } catch { continue; }
+    for (const f of fragmentsOf(ev)) {
+      const key = `${host}|${f.field}`;
+      const s = streams.get(key) ?? { text: '', last: ev, ids: [] };
+      s.text += f.value;
+      s.last = ev;
+      s.ids.push(ev.id);
+      streams.set(key, s);
+    }
+  }
+  for (const [key, s] of streams) {
+    if (s.text.length < 8) continue;
+    for (const m of findCanaries(s.text, canaryList)) {
+      const lk = `${m.canary.value}|stream|${key}`;
+      if (leakKeys.has(lk)) continue;
+      leakKeys.add(lk);
+      for (const id of s.ids) explainedEvents.add(id);
+      leaks.push({
+        canaryKind: m.canary.kind, domain: jarDomain.get(m.canary.value), channel: `fragments:${key.split('|')[1]}`,
+        encoding: ['fragmented', ...m.encoding], eventId: s.last.id, t: s.last.t, source: s.last.source,
+        method: s.last.method, url: s.last.url,
+      });
     }
   }
 

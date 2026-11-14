@@ -60,6 +60,15 @@ export async function scan(input: string, opts: ScanOptions = {}): Promise<ScanR
     // "no content script ran" is only meaningful if the extension has content scripts at all
     if (!ext.manifest.contentScripts.length) for (const v of run.visits) v.injected = null;
     const analysis = analyze(run.events, canaries, { jar: run.jarCanaries, decoyHosts: targets.map((t) => t.host) });
+    // Chromium no longer runs Manifest V2 extensions. Nothing ran, so "no leak" proves nothing: do not call it SAFE.
+    if (ext.manifest.manifestVersion === 2 && analysis.verdict === 'SAFE' && !run.visits.some((v) => v.injected)) {
+      analysis.verdict = 'INCONCLUSIVE';
+      analysis.findings.push({
+        rule: 'not-exercised',
+        severity: 'info',
+        detail: 'Manifest V2 extension: this Chromium build does not run MV2 extensions and no content script was observed, so its code was never exercised. Scan it with an MV2-capable Chromium or review it statically.',
+      });
+    }
 
     const timeline = [
       ...run.actions.map((a) => ({ t: a.t, type: 'action' as const, text: `${a.kind}: ${a.detail}` })),

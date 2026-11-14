@@ -92,7 +92,8 @@ const NEXT_PATH: Record<Category, string> = { login: '**/dashboard', webmail: '*
 
 export async function runExtension(opts: RunOptions): Promise<RunResult> {
   const mode = opts.mode ?? 'sinkhole';
-  const maxMs = opts.maxDurationMs ?? 180000;
+  // each decoy visit costs ~5.5s and is done twice (day0 + after the time-warp), so the budget must scale with the plan
+  const maxMs = opts.maxDurationMs ?? Math.max(180000, 60000 + (opts.targets?.length ?? 1) * 2 * 8000);
   const started = Date.now();
   const now = () => Date.now() - started;
   const events: NetEvent[] = [];
@@ -383,6 +384,12 @@ export async function runExtension(opts: RunOptions): Promise<RunResult> {
     const visit = async (t: Target, phase: 'day0' | 'later') => {
       const url = new URL(t.url).href;
       playbookUrls.add(url);
+      // Real users switch tabs. Extensions that learn the current tab from tabs.onActivated never start otherwise.
+      await step('wait', 'switch tabs (tabs.onActivated)', async () => {
+        const other = await ctx!.newPage();
+        await other.close();
+        await page.bringToFront();
+      });
       const loaded = await step('navigate', `${url} (${phase})`, () => page.goto(url, { waitUntil: 'domcontentloaded' }));
       await sleep(600);
       // The page was served with the current virtual offset, so its clock (and any load-time check) already reads

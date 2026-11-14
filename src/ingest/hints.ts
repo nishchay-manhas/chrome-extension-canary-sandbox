@@ -35,7 +35,7 @@ const IGNORE_SUFFIXES = [
   'mozilla.net', 'nodejs.org', 'npmjs.org', 'npmjs.com', 'github.com', 'githubusercontent.com', 'localhost', 'honey.test',
   'example.com', 'example.org', 'example.net',
   // Google/Chrome infrastructure
-  'googleapis.com', 'gstatic.com', 'chrome.google.com', 'clients2.google.com', 'developer.chrome.com',
+  'googleapis.com', 'gstatic.com', 'chrome.google.com', 'chromewebstore.google.com', 'clients2.google.com', 'developer.chrome.com',
   'google-analytics.com', 'googletagmanager.com', 'doubleclick.net',
   // CDNs and hosting commonly embedded in bundles
   'cloudflare.com', 'cdnjs.com', 'jsdelivr.net', 'unpkg.com', 'cloudfront.net', 'amazonaws.com', 'azureedge.net',

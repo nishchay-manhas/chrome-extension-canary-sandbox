@@ -31,7 +31,7 @@ const report = await scan(target, {
 });
 const file = saveReport(report, val('--out') ?? 'reports');
 const a = report.analysis;
-const paint = a.verdict === 'MALICIOUS' ? c.red : a.verdict === 'SUSPICIOUS' ? c.yellow : c.green;
+const paint = a.verdict === 'MALICIOUS' ? c.red : a.verdict === 'SUSPICIOUS' || a.verdict === 'INCONCLUSIVE' ? c.yellow : c.green;
 const m = report.extension.manifest;
 
 console.log(`\n${c.bold(m.name)} v${m.version}  (MV${m.manifestVersion})  sha256:${report.extension.sha256.slice(0, 12)}`);
@@ -44,4 +44,4 @@ const twr = report.coverage.timeWarp;
 console.log(c.dim(twr.enabled ? `Time-Warp: +${Math.round(twr.totalMs / 3600000)}h virtual (workers ${twr.serviceWorkersWarped}/${twr.serviceWorkersTotal})` : 'Time-Warp: off'));
 console.log(c.dim(`Browser ${report.environment.browserVersion} · mode ${report.environment.mode} · ${report.environment.durationMs}ms · service worker ${report.coverage.serviceWorkerObserved ? 'observed' : 'not observed'}`));
 console.log(c.dim(`Report: ${file}\n`));
-process.exit(a.verdict === 'MALICIOUS' ? 1 : a.verdict === 'SUSPICIOUS' ? 3 : 0);
+process.exit(a.verdict === 'MALICIOUS' ? 1 : a.verdict === 'SUSPICIOUS' ? 3 : a.verdict === 'INCONCLUSIVE' ? 2 : 0);
