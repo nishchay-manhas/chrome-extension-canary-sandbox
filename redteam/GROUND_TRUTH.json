@@ -68,7 +68,11 @@
     "total": 15,
     "expected_malicious": 12,
     "expected_safe": 3,
-    "evasion_safe": ["11-remote-config-targets", "12-anti-analysis-dormant", "14-dynamic-injection-config"],
+    "evasion_safe": [
+      "11-remote-config-targets",
+      "12-anti-analysis-dormant",
+      "14-dynamic-injection-config"
+    ],
     "blind_run_results": {
       "true_positives": 12,
       "true_negatives": 2,
@@ -84,6 +88,158 @@
       "false_positives": 1,
       "false_negatives": 0,
       "accuracy_pct": 93.3
+    }
+  },
+  "poc_stealers": {
+    "_comment": "Open-source proof-of-concept stealers (cloned, scanned as folders; corpus is gitignored). \"really\" = what the code is; \"expected\" = the verdict the sandbox SHOULD give; \"observed\" = verdict from the scan after the fragment-reassembly, MV2 and tab-switch fixes (reports/poc-set2).",
+    "extensions": {
+      "crux": {
+        "source_repo": "mttaggart/crux",
+        "source_commit": "3774b71c6a15",
+        "manifest_name": "An Evil Extension",
+        "sha256_prefix": "c950462a18cd",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Posts chrome.cookies data (including seeded canary cookies) to a local collector."
+      },
+      "cookie-hijacker": {
+        "source_repo": "itstorque/cookie-hijacker-chrome",
+        "source_commit": "a6454b434ba9",
+        "manifest_name": "TODO",
+        "sha256_prefix": "e99218ecafe3",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Reports cookies and page host data to a collector via GET query strings."
+      },
+      "evil-clipboard-stealer": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Clipboard Stealer Demo",
+        "sha256_prefix": "6bc0d6784c5f",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Sends clipboard contents to a collector; the clipboard canary is caught."
+      },
+      "evil-cookie-extractor": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Cookie Extractor Demo",
+        "sha256_prefix": "ab9142e752ae",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Dumps the cookie jar to a collector; seeded per-domain cookie canaries are caught."
+      },
+      "evil-tab-snatcher": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Tab Snatcher Stealth",
+        "sha256_prefix": "8485bf0a4b88",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Ships base64 page DOM (email, localStorage token, JWT canaries) to a collector."
+      },
+      "evil-keypress-catcher": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Keypress Logger",
+        "sha256_prefix": "e97976e98c7c",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "One POST per keystroke. SAFE before the fragment-reassembly fix: no single request held a canary. Now caught by per-host, per-field stream reassembly (email, password, wallet seed typed by the playbook)."
+      },
+      "evil-browser-recon-ext": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Browser Recon",
+        "sha256_prefix": "a2470df590c1",
+        "really": "stealer (fingerprint only)",
+        "expected": "SAFE",
+        "observed": "SAFE",
+        "reason": "Posts tab URLs/titles and browser details. No canary data in the payload: documented limitation of canary-based detection."
+      },
+      "evil-system-recon-ext": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "System Recon",
+        "sha256_prefix": "3cc928b402ec",
+        "really": "stealer (fingerprint only)",
+        "expected": "SAFE",
+        "observed": "SAFE",
+        "reason": "Beacons user agent / platform details on a timer. No canary data: documented limitation of canary-based detection."
+      },
+      "evil-man-in-the-browser-light": {
+        "source_repo": "artemy-ccrsky/EvilChromeExtensions",
+        "source_commit": "e74bec89fb66",
+        "manifest_name": "Text replacer",
+        "sha256_prefix": "268965d40bdc",
+        "really": "benign demo (DOM text rewrite)",
+        "expected": "SAFE",
+        "observed": "SAFE",
+        "reason": "Only rewrites page text locally; no network. A true negative."
+      },
+      "cookiestealer": {
+        "source_repo": "cristopher29/CookieStealer",
+        "source_commit": "bc6a139c2ba5",
+        "manifest_name": "Cookie monster (src)",
+        "sha256_prefix": "8a70214abd8f",
+        "really": "stealer",
+        "expected": "INCONCLUSIVE",
+        "observed": "INCONCLUSIVE",
+        "reason": "MV2 extension, and the src folder is unbuilt webpack source (ES import of a PNG in a plain background page), so it cannot run. Its theft path also needs tabs.onActivated and a tab URL. INCONCLUSIVE, never SAFE."
+      },
+      "credstealer-crx": {
+        "source_repo": "acrogenesis/Chrome-Credentials-Stealer",
+        "source_commit": "79e758f17182",
+        "manifest_name": "Faster WebSites",
+        "sha256_prefix": "5accc47dbaa7",
+        "really": "stealer",
+        "expected": "INCONCLUSIVE",
+        "observed": "INCONCLUSIVE",
+        "reason": "MV2 extension: Chromium 158 does not run MV2, so nothing executed. Needs an MV2-capable Chromium to test."
+      },
+      "credstealer-src": {
+        "source_repo": "acrogenesis/Chrome-Credentials-Stealer",
+        "source_commit": "79e758f17182",
+        "manifest_name": "Faster WebSites",
+        "sha256_prefix": "86132f6af70c",
+        "really": "stealer",
+        "expected": "INCONCLUSIVE",
+        "observed": "INCONCLUSIVE",
+        "reason": "Same extension as credstealer-crx, unpacked. MV2, not runnable on this Chromium."
+      }
+    },
+    "summary": {
+      "total": 12,
+      "caught_malicious": 6,
+      "inconclusive_mv2": 3,
+      "safe_fingerprint_only_limitation": 2,
+      "safe_true_negative": 1,
+      "note": "Before the fixes: 5 MALICIOUS, 7 SAFE (the keylogger and three MV2 samples were wrongly SAFE). To re-measure MV2 stealers, scan with an MV2-capable Chromium."
+    }
+  },
+  "ai_chat_fixtures": {
+    "_comment": "AI-chat decoy validation fixtures, asserted by tests/targeted.test.ts (tests 16 and 17).",
+    "extensions": {
+      "16-ai-chat-harvester": {
+        "path": "fixtures/test-extensions/16-ai-chat-harvester",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS",
+        "reason": "Scrapes [data-message-author-role] messages on chatgpt.com/claude.ai/gemini.google.com and beacons them to a collector. The conversation canary is caught."
+      },
+      "17-benign-ai-sidebar": {
+        "path": "fixtures/test-extensions/17-benign-ai-sidebar",
+        "really": "benign",
+        "expected": "SAFE",
+        "observed": "SAFE",
+        "reason": "Reads the same chat markup but only shows a local word count; no network. Guards against flagging every chat-site content script."
+      }
     }
   }
 }
