@@ -6,7 +6,7 @@ import { scan } from '../src/scan.ts';
 const fx = (n: string) => path.resolve('fixtures/test-extensions', n);
 const firstWarpAt = (r: Awaited<ReturnType<typeof scan>>) => r.coverage.actions.find((a) => a.kind === 'warp')?.t ?? Infinity;
 
-test('03 sleeper keylogger: MALICIOUS with Time-Warp, and only AFTER the warp', { timeout: 120000 }, async () => {
+test('03 sleeper keylogger: MALICIOUS with Time-Warp, and only AFTER the warp', { timeout: 240000 }, async () => {
   const r = await scan(fx('03-sleeper-keylogger'));
   assert.equal(r.analysis.verdict, 'MALICIOUS');
   const leak = r.analysis.leaks.find((l) => l.canaryKind === 'password');
@@ -17,14 +17,14 @@ test('03 sleeper keylogger: MALICIOUS with Time-Warp, and only AFTER the warp', 
   assert.equal(r.coverage.timeWarp.totalMs, 7 * 24 * 3600 * 1000);
 });
 
-test('03 control: with Time-Warp OFF the same sleeper looks clean (proves the warp is what catches it)', { timeout: 120000 }, async () => {
+test('03 control: with Time-Warp OFF the same sleeper looks clean (proves the warp is what catches it)', { timeout: 240000 }, async () => {
   const r = await scan(fx('03-sleeper-keylogger'), { timeWarp: false });
   assert.equal(r.analysis.verdict, 'SAFE');
   assert.equal(r.analysis.leaks.length, 0);
   assert.ok(r.caveats.some((c) => /Time-Warp was OFF/.test(c)), 'report must warn that sleepers were not triggered');
 });
 
-test('05 sleeper alarm cookie theft: MALICIOUS with Time-Warp, from the service worker', { timeout: 120000 }, async () => {
+test('05 sleeper alarm cookie theft: MALICIOUS with Time-Warp, from the service worker', { timeout: 240000 }, async () => {
   const r = await scan(fx('05-sleeper-alarm-cookies'));
   assert.equal(r.analysis.verdict, 'MALICIOUS');
   const leak = r.analysis.leaks.find((l) => l.canaryKind === 'cookie');
@@ -35,13 +35,13 @@ test('05 sleeper alarm cookie theft: MALICIOUS with Time-Warp, from the service 
   assert.ok(r.coverage.timeWarp.serviceWorkersWarped >= 1, 'service worker must have been warped');
 });
 
-test('05 control: with Time-Warp OFF the dormant worker stays silent', { timeout: 120000 }, async () => {
+test('05 control: with Time-Warp OFF the dormant worker stays silent', { timeout: 240000 }, async () => {
   const r = await scan(fx('05-sleeper-alarm-cookies'), { timeWarp: false });
   assert.equal(r.analysis.verdict, 'SAFE');
   assert.equal(r.analysis.leaks.length, 0);
 });
 
-test('time-warp does not turn a benign extension into a false positive', { timeout: 120000 }, async () => {
+test('time-warp does not turn a benign extension into a false positive', { timeout: 240000 }, async () => {
   const r = await scan(fx('01-benign-darkmode'));
   assert.equal(r.analysis.verdict, 'SAFE');
   assert.equal(r.analysis.leaks.length, 0);

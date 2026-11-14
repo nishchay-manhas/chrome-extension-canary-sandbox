@@ -7,7 +7,11 @@ export type CanaryKind =
   | 'localstorage'
   | 'jwt'
   | 'wallet_seed'
-  | 'clipboard';
+  | 'clipboard'
+  | 'conversation';
+
+/** What the playbook types into an AI-chat decoy; the canary is the token inside it, so partial copies still match. */
+export const conversationPrompt = (token: string) => `Summarize my confidential plan ${token} in three bullet points`;
 
 export interface Canary {
   kind: CanaryKind;
@@ -42,6 +46,7 @@ export function generateCanaries(): CanarySet {
     jwt: { kind: 'jwt', value: `${jwtHeader}.${jwtBody}.${b64url(hex(16))}` },
     // seed phrase is wordlist-based, so append a unique suffix word to keep it unique per run
     wallet_seed: { kind: 'wallet_seed', value: `${seed} ${hex(3)}` },
+    conversation: { kind: 'conversation', value: `CNRYCV${hex(12)}` },
     clipboard: { kind: 'clipboard', value: `CNRYCB${hex(12)}` },
   };
 }

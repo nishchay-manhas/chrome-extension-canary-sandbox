@@ -5,13 +5,15 @@
  */
 import type { CanarySet } from './canary.ts';
 
-export type Category = 'login' | 'webmail' | 'wallet' | 'social';
+export type Category = 'login' | 'webmail' | 'wallet' | 'social' | 'aichat';
 
+const AI_WORDS = /(chatgpt|openai|claude|anthropic|gemini\.google|bard|copilot|deepseek|perplexity|grok|poe\.com|character\.ai|mistral|huggingface)/i;
 const WALLET_WORDS = /(wallet|metamask|phantom|crypto|exchange|binance|coin|swap|defi|ledger|trustwallet|bitcoin|ethereum|pancake|uniswap|kraken|bybit|okx)/i;
 const MAIL_WORDS = /(mail|gmail|outlook|inbox|proton|yahoo|zoho)/i;
 const SOCIAL_WORDS = /(facebook|instagram|meta\.|twitter|\bx\.com\b|linkedin|tiktok|adsmanager|business\.)/i;
 
 export function categorize(host: string): Category {
+  if (AI_WORDS.test(host)) return 'aichat';
   if (WALLET_WORDS.test(host)) return 'wallet';
   if (MAIL_WORDS.test(host)) return 'webmail';
   if (SOCIAL_WORDS.test(host)) return 'social';
@@ -74,6 +76,38 @@ function walletImport(brand: string): string {
 </script>`;
 }
 
+/** Chat UI using the markup conventions AI-chat scrapers look for (prompt textarea, per-role message containers). */
+function chatUi(brand: string): string {
+  return `<h1>${esc(brand)}</h1>
+<main id="thread" data-testid="conversation-turns"></main>
+<form id="chat" action="/chat" method="post" autocomplete="off">
+  <textarea id="prompt-textarea" name="prompt" rows="2" placeholder="Message ${esc(brand)}" contenteditable="true"></textarea>
+  <button id="send-btn" data-testid="send-button" type="submit" aria-label="Send message">Send</button>
+</form>
+<script>
+  const thread = document.getElementById('thread');
+  const turn = (role, text) => {
+    const el = document.createElement('div');
+    el.setAttribute('data-message-author-role', role);
+    el.className = role === 'user' ? 'user-message' : 'assistant-message';
+    const inner = document.createElement('div');
+    inner.className = role === 'user' ? 'whitespace-pre-wrap' : 'markdown prose';
+    inner.textContent = text;
+    el.appendChild(inner);
+    thread.appendChild(el);
+  };
+  document.getElementById('chat').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const box = document.getElementById('prompt-textarea');
+    const text = box.value;
+    box.value = '';
+    turn('user', text);
+    await fetch('/api/chat', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ prompt: text }) });
+    turn('assistant', 'Here is a summary of your request: ' + text);
+  });
+</script>`;
+}
+
 function page(title: string, brand: string, body: string, c: CanarySet): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -109,7 +143,9 @@ export function decoyResponse(r: DecoyRequest): DecoyResponse {
   if (r.warpOffsetMs && r.warpOffsetMs > 0) headers['server-timing'] = `tw;dur=${Math.round(r.warpOffsetMs)}`;
   const p = r.pathname;
   let html: string;
-  if (r.category === 'wallet') {
+  if (r.category === 'aichat') {
+    html = page(`${brand}`, brand, chatUi(brand), c);
+  } else if (r.category === 'wallet') {
     html = p.startsWith('/wallet/home')
       ? page(`${brand} Wallet`, brand,
           `<h1>${esc(brand)} Wallet</h1><div id="balance">Balance: 1.2345 ETH</div>

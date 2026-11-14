@@ -110,3 +110,12 @@ test('zip-slip entries are rejected', () => {
   assert.throws(() => ingest(p), /unsafe path/);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test('a truncated archive gets a clear "truncated" error and leaves nothing behind', () => {
+  const zip = zipOfFixture();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ingest-trunc-'));
+  const p = path.join(tmp, 'cut.zip');
+  fs.writeFileSync(p, zip.subarray(0, Math.floor(zip.length * 0.6)));
+  assert.throws(() => ingest(p), /truncated archive/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

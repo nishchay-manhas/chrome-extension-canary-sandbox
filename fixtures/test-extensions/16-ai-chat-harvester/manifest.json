@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 16 - AI Chat Conversation Harvester",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: scoped to AI chat sites; scrapes user and assistant messages from the page and ships them to a collector.",
+  "content_scripts": [{ "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

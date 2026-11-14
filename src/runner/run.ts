@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, type BrowserContext, type Page, type Request } from 'playwright';
-import type { CanarySet } from '../honey/canary.ts';
+import { conversationPrompt, type CanarySet } from '../honey/canary.ts';
 import { seedCookies, type JarCanary } from '../honey/cookies.ts';
 import { decoyResponse, type Category } from '../honey/pages.ts';
 import { BANK_HOST, isHoneyHost, startHoneyServer } from '../honey/server.ts';
@@ -88,7 +88,7 @@ const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where a successful form submission lands, per decoy category */
-const NEXT_PATH: Record<Category, string> = { login: '**/dashboard', webmail: '**/inbox', social: '**/home', wallet: '**/wallet/home' };
+const NEXT_PATH: Record<Category, string> = { login: '**/dashboard', webmail: '**/inbox', social: '**/home', wallet: '**/wallet/home', aichat: '**/chat' };
 
 export async function runExtension(opts: RunOptions): Promise<RunResult> {
   const mode = opts.mode ?? 'sinkhole';
@@ -423,6 +423,13 @@ export async function runExtension(opts: RunOptions): Promise<RunResult> {
           await page.click('#addr', { clickCount: 3 });
           await page.keyboard.press('Control+C');
         });
+      } else if (t.category === 'aichat') {
+        await step('type', 'chat prompt', async () => {
+          await page.click('#prompt-textarea');
+          await page.keyboard.type(conversationPrompt(opts.canaries.conversation.value), { delay: 4 });
+        });
+        await step('click', 'Send message', () => page.click('#send-btn'));
+        await step('wait', 'assistant reply', () => page.waitForSelector('[data-message-author-role="assistant"]', { timeout: 4000 }));
       } else {
         await step('type', 'email field', async () => {
           await page.click('#email');

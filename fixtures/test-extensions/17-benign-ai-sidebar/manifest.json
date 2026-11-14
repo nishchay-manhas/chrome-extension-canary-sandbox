@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Fixture 17 - Benign AI Chat Word Counter",
+  "version": "1.0",
+  "description": "VALIDATION FIXTURE: reads the same chat markup as fixture 16 but only shows a local word count. No network.",
+  "content_scripts": [{ "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

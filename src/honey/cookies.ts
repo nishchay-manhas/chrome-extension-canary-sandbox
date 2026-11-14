@@ -50,8 +50,10 @@ const SEEDS: Array<[string, string[]]> = [
   ['.linkedin.com', ['li_at', 'JSESSIONID']],
   ['.x.com', ['auth_token', 'ct0']],
   ['.twitter.com', ['auth_token', 'ct0']],
+  ['.chatgpt.com', ['_puid', 'oai-did']],
+  ['.claude.ai', ['sessionKey', 'lastActiveOrg']],
 ];
-const HTTP_ONLY = new Set(['xs', 'sessionid', 'SID', 'HSID', 'ESTSAUTH', 'ESTSAUTHPERSISTENT', 'MSPAuth', 'user_session', 'li_at', 'auth_token', 'p20t', 'at-main']);
+const HTTP_ONLY = new Set(['_puid', 'sessionKey','xs', 'sessionid', 'SID', 'HSID', 'ESTSAUTH', 'ESTSAUTHPERSISTENT', 'MSPAuth', 'user_session', 'li_at', 'auth_token', 'p20t', 'at-main']);
 
 /** `_canaries` is accepted for call-site symmetry; jar values are generated per domain, independent of the decoy cookie. */
 export function seedCookies(_canaries?: CanarySet): SeededJar {

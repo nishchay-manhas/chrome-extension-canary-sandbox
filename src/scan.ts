@@ -50,7 +50,7 @@ export async function scan(input: string, opts: ScanOptions = {}): Promise<ScanR
   const canaries = generateCanaries();
   const mode = opts.mode ?? 'sinkhole';
   try {
-    const plan = planTargetsDetailed(ext.manifest, ext.dir, { max: opts.siteTargeting === false ? 1 : (opts.maxTargets ?? 20) });
+    const plan = planTargetsDetailed(ext.manifest, ext.dir, { max: opts.siteTargeting === false ? 1 : (opts.maxTargets ?? 30) });
     const targets = plan.targets;
     const run = await runExtension({
       extensionDir: ext.dir, canaries, mode, headless: opts.headless, chromePath: opts.chromePath,
@@ -128,7 +128,7 @@ export async function scan(input: string, opts: ScanOptions = {}): Promise<ScanR
         visits: run.visits,
         plannedTargets: targets,
         cookiesSeeded: run.cookiesSeeded,
-        canaryKindsExposed: ['cookie', 'password', 'email', 'localstorage', 'jwt', ...(run.visits.some((v) => v.category === 'wallet') ? ['wallet_seed', 'clipboard'] : [])],
+        canaryKindsExposed: ['cookie', 'password', 'email', 'localstorage', 'jwt', ...(run.visits.some((v) => v.category === 'wallet') ? ['wallet_seed', 'clipboard'] : []), ...(run.visits.some((v) => v.category === 'aichat') ? ['conversation'] : [])],
         serviceWorkerObserved: run.serviceWorkerSeen,
         timeWarp: tw,
         actions: run.actions,

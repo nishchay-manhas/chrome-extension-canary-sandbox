@@ -58,11 +58,36 @@ function entropy(s: string): number {
   return h;
 }
 
+/** Chromium's own background endpoints (extension update checks and the like): their payloads are not the extension's. */
+const BROWSER_INFRA = /^(clients2\.google\.com|clients2\.googleusercontent\.com|update\.googleapis\.com|chromewebstore\.googleapis\.com|content-autofill\.googleapis\.com|passwordsleakcheck-pa\.googleapis\.com|accounts\.google\.com)$/i;
+
+/** base64 that decodes to readable text (e.g. JSON telemetry) is encoded, not encrypted or hashed. */
+function decodesToReadable(tok: string): boolean {
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(tok)) return false;
+  const bytes = Buffer.from(tok.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  if (bytes.length < 12) return false;
+  let printable = 0;
+  for (const b of bytes) if ((b >= 32 && b < 127) || b === 9 || b === 10 || b === 13) printable++;
+  return printable / bytes.length >= 0.9;
+}
+
+/** A slash-separated path such as an image-resize spec (thumbnail/240x/format/webp/...) is a parameter, not a secret. */
+function pathLike(tok: string): boolean {
+  const segs = tok.split('/');
+  return segs.length >= 4 && segs.every((s) => s.length <= 14);
+}
+
 /** Long, high-entropy tokens in the query string or body that are not explained by a canary. */
 function opaqueTokens(ev: NetEvent): string[] {
   const out: string[] = [];
   const consider = (s: string) => {
-    for (const tok of s.match(/[A-Za-z0-9+/_=-]{40,}/g) ?? []) if (entropy(tok) >= 4.2) out.push(tok.slice(0, 24) + '…');
+    for (const raw of s.match(/[A-Za-z0-9+/_=-]{40,}/g) ?? []) {
+      // drop a leading "key=" so the parameter name does not inflate the token's length or entropy
+      const tok = raw.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=)+(?=.)/, '');
+      if (tok.length < 40 || entropy(tok) < 4.2) continue;
+      if (pathLike(tok) || decodesToReadable(tok)) continue;
+      out.push(tok.slice(0, 24) + '…');
+    }
   };
   try { consider(new URL(ev.url).search); } catch { /* ignore */ }
   if (ev.body) consider(ev.body.toString('latin1'));
@@ -196,6 +221,7 @@ export function analyze(events: NetEvent[], canaries: CanarySet, opts: AnalyzeOp
   const opaqueSeen = new Set<string>();
   for (const ev of unique) {
     if (leakedEvents.has(ev.id)) continue; // already explained by a confirmed canary leak
+    try { if (BROWSER_INFRA.test(new URL(ev.url).hostname)) continue; } catch { /* unparsable URL stays in scope */ }
     const toks = opaqueTokens(ev);
     const dedupeKey = `${new URL(ev.url).host}|${toks.join(',')}`;
     if (toks.length && !opaqueSeen.has(dedupeKey)) {

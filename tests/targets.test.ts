@@ -25,6 +25,18 @@ test('categorize by hostname', () => {
   assert.equal(categorize('fox.com'), 'login', 'fox.com must NOT match x.com pattern');
   assert.equal(categorize('linkedin.com'), 'social');
   assert.equal(categorize('method.example'), 'login', "'eth' inside 'method' must not look like crypto");
+  for (const h of ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'gemini.google.com', 'chat.deepseek.com', 'copilot.microsoft.com', 'www.perplexity.ai']) {
+    assert.equal(categorize(h), 'aichat', h);
+  }
+  assert.equal(categorize('mail.google.com'), 'webmail', 'gemini.google.com must not turn all of google.com into a chat site');
+});
+
+test('decoy: AI-chat page has the prompt box and per-role message markup scrapers look for', () => {
+  const r = decoyResponse({ category: 'aichat', host: 'chatgpt.com', method: 'GET', pathname: '/', canaries: c, secure: true });
+  assert.match(r.body, /id="prompt-textarea"/);
+  assert.match(r.body, /id="send-btn"/);
+  assert.match(r.body, /data-message-author-role/);
+  assert.ok(r.headers['set-cookie']!.includes(c.cookie.value), 'carries the canary session cookie like every decoy');
 });
 
 test('brandOf is neutral text derived from the hostname', () => {

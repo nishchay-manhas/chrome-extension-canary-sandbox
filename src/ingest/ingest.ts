@@ -66,6 +66,12 @@ export class ArchiveLimitError extends Error {
 
 function extractZip(zip: Buffer, outDir: string, limits: ArchiveLimits): void {
   if (zip.length > limits.maxArchiveBytes) throw new ArchiveLimitError(`archive is ${zip.length} bytes (limit ${limits.maxArchiveBytes})`);
+  // A complete ZIP ends with an end-of-central-directory record. Without one the file is cut off (typically an
+  // incomplete download) and cannot be unpacked reliably; say so instead of the opaque "invalid zip data".
+  const tail = zip.subarray(Math.max(0, zip.length - 65557));
+  if (tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])) < 0) {
+    throw new Error('truncated archive: no ZIP end-of-central-directory record (incomplete download or damaged file); re-download it');
+  }
   let count = 0;
   let total = 0;
   const files = unzipSync(new Uint8Array(zip), {

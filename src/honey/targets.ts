@@ -62,11 +62,14 @@ export const REAL_DEFAULT_TARGETS: Target[] = [
   { url: 'https://twitter.com/',              host: 'twitter.com',              category: 'social',  reason: 'default' },
   { url: 'https://outlook.live.com/',         host: 'outlook.live.com',         category: 'webmail', reason: 'default' },
   { url: 'https://login.microsoftonline.com/', host: 'login.microsoftonline.com', category: 'login', reason: 'default' },
+  { url: 'https://chatgpt.com/', host: 'chatgpt.com', category: 'aichat', reason: 'default' },
+  { url: 'https://claude.ai/', host: 'claude.ai', category: 'aichat', reason: 'default' },
+  { url: 'https://gemini.google.com/', host: 'gemini.google.com', category: 'aichat', reason: 'default' },
 ];
 
 export function planTargetsDetailed(manifest: ManifestInfo, extDir: string, opts: PlanOptions = {}): Plan {
   const notes: string[] = [];
-  const max = opts.max ?? 20;
+  const max = opts.max ?? 30; // 17 defaults + room for an extension's own scoped sites
   // Default sites are always included first, but still respect the cap so { max: N } tests stay predictable.
   const defaults: Target[] = [
     { url: `http://${BANK_HOST}/`, host: BANK_HOST, category: 'login', reason: 'default' },

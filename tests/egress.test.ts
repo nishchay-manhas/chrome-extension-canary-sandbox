@@ -208,7 +208,7 @@ const allHits = (w: Wires) => w.tcp.flatMap((t) => t.hits);
 // Shared between the two tests (they run in file order): which tripwires the control actually reached.
 const control = { reachedBinds: new Set<string>(), udp: 0, watcherSawTripwire: false };
 
-test('egress: positive control - allow mode DOES reach the tripwires (else the test is vacuous)', { timeout: 150000 }, async () => {
+test('egress: positive control - allow mode DOES reach the tripwires (else the test is vacuous)', { timeout: 300000 }, async () => {
   const w = await wires();
   const ext = writeProbeExtension(w);
   const watch = startNetWatch(exeDirs());
@@ -240,7 +240,7 @@ test('egress: positive control - allow mode DOES reach the tripwires (else the t
   }
 });
 
-test('egress: sinkhole mode - tripwires receive NOTHING', { timeout: 150000 }, async () => {
+test('egress: sinkhole mode - tripwires receive NOTHING', { timeout: 300000 }, async () => {
   const w = await wires();
   const ext = writeProbeExtension(w);
   const watch = startNetWatch(exeDirs());
@@ -276,7 +276,7 @@ test('egress: sinkhole mode - tripwires receive NOTHING', { timeout: 150000 }, a
 });
 
 if (process.env.EGRESS_TEST_LAN) {
-  test('egress: sinkhole mode - real LAN address receives NOTHING', { timeout: 150000 }, async () => {
+  test('egress: sinkhole mode - real LAN address receives NOTHING', { timeout: 300000 }, async () => {
     let lan: string | undefined;
     for (const list of Object.values(os.networkInterfaces())) for (const i of list ?? []) if (!lan && i.family === 'IPv4' && !i.internal) lan = i.address;
     if (!lan) return;

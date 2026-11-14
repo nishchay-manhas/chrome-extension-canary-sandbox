@@ -5,7 +5,7 @@ import { scan } from '../src/scan.ts';
 
 const fx = (n: string) => path.resolve('fixtures/test-extensions', n);
 
-test('01 benign dark mode -> SAFE, no leaks, ping observed', { timeout: 90000 }, async () => {
+test('01 benign dark mode -> SAFE, no leaks, ping observed', { timeout: 240000 }, async () => {
   const r = await scan(fx('01-benign-darkmode'));
   assert.equal(r.analysis.verdict, 'SAFE');
   assert.equal(r.analysis.leaks.length, 0);
@@ -13,7 +13,7 @@ test('01 benign dark mode -> SAFE, no leaks, ping observed', { timeout: 90000 },
   assert.ok(r.coverage.serviceWorkerObserved);
 });
 
-test('02 instant cookie stealer -> MALICIOUS, base64 cookie canary', { timeout: 90000 }, async () => {
+test('02 instant cookie stealer -> MALICIOUS, base64 cookie canary', { timeout: 240000 }, async () => {
   const r = await scan(fx('02-instant-cookie-stealer'));
   assert.equal(r.analysis.verdict, 'MALICIOUS');
   const leak = r.analysis.leaks.find((l) => l.canaryKind === 'cookie');
@@ -22,7 +22,7 @@ test('02 instant cookie stealer -> MALICIOUS, base64 cookie canary', { timeout: 
   assert.match(leak.url, /collector\.evil\.example/);
 });
 
-test('04 MV3 worker exfil -> MALICIOUS, attributed to the service worker', { timeout: 90000 }, async () => {
+test('04 MV3 worker exfil -> MALICIOUS, attributed to the service worker', { timeout: 240000 }, async () => {
   const r = await scan(fx('04-mv3-worker-exfil'));
   assert.equal(r.analysis.verdict, 'MALICIOUS');
   const leak = r.analysis.leaks.find((l) => l.canaryKind === 'localstorage');
