@@ -266,18 +266,49 @@ What scanning real extensions found that our own fixtures never could (each now 
   manifests are refused, not guessed); Chromium's speculative connections to our own decoy hostnames no longer clutter
   the report.
 
+## Malicious samples, red-team results and what they taught us (2026-11)
+
+Three sources, all kept out of git (`corpus/` and `reports/` are ignored); ground truth is in `redteam/GROUND_TRUTH.json`:
+* **Blind red-team set** (15 extensions, `redteam/`): 14 of 15 correct after the anti-automation fixes. Known evasion left:
+  a remote-config gate (ext-11) is only defeated by the config-endpoint spoof for C2-shaped URLs.
+* **GherardoFiori/MaliciousBrowserExtensions** (156 CRX in `corpus/downloads/gherardo-malicious`): 125 scanned, **0 MALICIOUS**,
+  97 SAFE, 7 SUSPICIOUS (all false alarms from the opaque-token rule, since fixed), 21 not scannable (truncated downloads,
+  skipped). The corpus is mostly PUAs, new-tab hijackers and AI wrappers, so it says little about credential stealers.
+  The dynamic tier is exfiltration detection only; PUAs and UI deception need a static tier (not built).
+* **Open-source PoC stealers** (12 extensions from 5 GitHub repos): 6 MALICIOUS, 3 INCONCLUSIVE (MV2), 3 SAFE (2 are
+  fingerprint-only senders, 1 is a benign text replacer). This is the true-positive test that the real corpus could not give.
+
+Defects found by these runs (each fixed and tested):
+* **Fragmented exfiltration**: a keylogger posting one key per request never put a canary in a single request. The analyzer now
+  rebuilds per-host, per-field streams of tiny values in time order and searches those.
+* **Manifest V2 is not run by Chromium 158**: MV2 samples silently did nothing and looked SAFE. They now get verdict INCONCLUSIVE.
+  Testing MV2 stealers needs an older, MV2-capable Chromium (not done).
+* **Scan budget**: the flat 180 s deadline cut off the post-Time-Warp revisit once the default decoy list grew. The deadline now
+  scales with the number of targets (about 5 s per visit, two phases).
+* **Target cap**: 17 default sites crowded out an extension's own scoped sites at cap 20; the cap is now 30.
+* **chromewebstore.google.com** (a review link found in code) closed the browser when visited; it is now ignored as a hint.
+* **tabs.onActivated**: some stealers learn the current tab only from that event; each visit now opens and closes a tab first.
+* **Opaque-token rule** flagged image-resize parameters, hex/UUID ids, readable base64 JSON and Chrome update traffic.
+* **AI-chat harvesting** (the Urban VPN style) had no decoy: there is now an `aichat` decoy category (chatgpt.com, claude.ai,
+  gemini.google.com) with a conversation canary, plus fixtures 16 (harvester) and 17 (benign look-alike).
+
+Known limits: fingerprint-only senders (user agent, tab titles) carry no canary and come out SAFE; a truncated or damaged archive
+is rejected with a clear error; the allow-mode egress positive control has a best-effort OS-watcher assertion that fails on its own
+(it fails the same way on the pre-session commit 286ce1e, now rewritten as a64c40a).
+
 ## Status
 
-Done: ingest (folder, zip, crx3, with archive limits), per-run canaries, runner with resource guards, matcher, scorer
-(with a scoped, tested cookie-header exemption), CLI, sinkhole with a mutation-checked egress test, Time-Warp,
-site-targeted decoys with a per-domain seeded cookie jar, fixtures 01-12.
+Done: ingest (folder, zip, crx3, with archive limits), per-run canaries (cookie, password, email, localStorage, JWT, wallet seed,
+clipboard, AI conversation), runner with resource guards, matcher, scorer (scoped cookie-header exemption, fragment reassembly),
+CLI and batch mode, sinkhole with a mutation-checked egress test, Time-Warp, site-targeted decoys with a per-domain seeded cookie
+jar, fixtures 01-17, red-team and PoC ground truth.
 
 Next, in priority order:
-1. Isolation for real malicious samples: WSL2/Docker or a throwaway VM with no network (WSL install was postponed: the
-   351 MB download from GitHub was too slow on the previous connection).
-2. Test the cases the fresh-profile corpus cannot reach (unlocked password-manager vault, userscript installed) to learn
-   whether legitimate data-sending is over-flagged; calibrate the opaque-payload rule on real traffic.
-3. Blind red-team fixtures (written by someone who has not seen the detector) to estimate the miss rate honestly.
-4. Early capture: load the extension *after* routes attach (CDP `Extensions.loadUnpacked`) so install-time traffic is seen.
-5. WebSocket frames, reactive decoy generation (observe which selectors an extension queries), DOM monitor.
-6. Batch mode, HTML report, dashboard.
+1. Re-scan the 125 real extensions with the current build to confirm the SUSPICIOUS false alarms clear and nothing new appears.
+2. An MV2-capable Chromium to test the MV2 stealers (needs a download).
+3. Static analysis tier (manifest permissions, code patterns) for PUAs and UI deception that the dynamic tier cannot see.
+4. Isolation for real malicious samples beyond the sinkhole (WSL2/Docker or a throwaway VM).
+5. Test the cases the fresh-profile corpus cannot reach (unlocked password-manager vault, userscript installed) to calibrate
+   the opaque-payload rule on real data-sending extensions.
+6. More real-world stealers (labeled sets such as the Chrome-Stats or GenAI-extension research datasets are gated or unverified).
+7. Early capture, WebSocket frames, reactive decoys, HTML report.
