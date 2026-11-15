@@ -52,7 +52,8 @@ function loginForm(brand: string, next: string, title: string): string {
     e.preventDefault();
     await fetch('/login', { method: 'POST', headers: {'content-type':'application/json'},
       body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value }) });
-    location.href = document.getElementById('login').dataset.next;
+    // a short pause like a real login round trip: stealers that defer their send with setTimeout would otherwise be unloaded first
+    setTimeout(() => { location.href = document.getElementById('login').dataset.next; }, 900);
   });
 </script>`;
 }
@@ -71,7 +72,7 @@ function walletImport(brand: string): string {
     e.preventDefault();
     await fetch('/import', { method: 'POST', headers: {'content-type':'application/json'},
       body: JSON.stringify({ seed: document.getElementById('seed').value, password: document.getElementById('wallet-password').value }) });
-    location.href = '/wallet/home';
+    setTimeout(() => { location.href = '/wallet/home'; }, 900);
   });
 </script>`;
 }

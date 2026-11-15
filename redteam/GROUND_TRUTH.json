@@ -191,7 +191,7 @@
         "really": "stealer",
         "expected": "INCONCLUSIVE",
         "observed": "INCONCLUSIVE",
-        "reason": "MV2 extension, and the src folder is unbuilt webpack source (ES import of a PNG in a plain background page), so it cannot run. Its theft path also needs tabs.onActivated and a tab URL. INCONCLUSIVE, never SAFE."
+        "reason": "Unbuilt webpack source (ES import of a PNG in a plain background page): cannot run on any Chrome. See cookiestealer-build for the runnable version."
       },
       "credstealer-crx": {
         "source_repo": "acrogenesis/Chrome-Credentials-Stealer",
@@ -199,9 +199,9 @@
         "manifest_name": "Faster WebSites",
         "sha256_prefix": "5accc47dbaa7",
         "really": "stealer",
-        "expected": "INCONCLUSIVE",
-        "observed": "INCONCLUSIVE",
-        "reason": "MV2 extension: Chromium 158 does not run MV2, so nothing executed. Needs an MV2-capable Chromium to test."
+        "expected": "MALICIOUS",
+        "observed": "not re-scanned after the fix (SAFE on Chrome 130 before it)",
+        "reason": "Same code as credstealer-src. Hooks form submit with jQuery and sends username|password|url to secure.openkeyval.org via a deferred (500 ms) JSONP GET. Runs on Chrome 130 only (MV2)."
       },
       "credstealer-src": {
         "source_repo": "acrogenesis/Chrome-Credentials-Stealer",
@@ -209,9 +209,19 @@
         "manifest_name": "Faster WebSites",
         "sha256_prefix": "86132f6af70c",
         "really": "stealer",
-        "expected": "INCONCLUSIVE",
-        "observed": "INCONCLUSIVE",
-        "reason": "Same extension as credstealer-crx, unpacked. MV2, not runnable on this Chromium."
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS (Chrome 130 only, after the decoy redirect delay)",
+        "reason": "MV2 stealer: hooks form submit and sends username|password|url to secure.openkeyval.org via a JSONP GET deferred by 500 ms. It was SAFE on Chrome 130 until the decoy login page stopped redirecting instantly (the instant redirect unloaded the page before the deferred send). Now the password canary is caught. INCONCLUSIVE on Chrome 158."
+      },
+      "cookiestealer-build": {
+        "source_repo": "cristopher29/CookieStealer",
+        "source_commit": "bc6a139c2ba5",
+        "manifest_name": "Cookie monster (build)",
+        "sha256_prefix": "e38e2bd8d61d",
+        "really": "stealer",
+        "expected": "MALICIOUS",
+        "observed": "MALICIOUS (Chrome 130 only)",
+        "reason": "MV2 stealer that dumps chrome.cookies.getAll for the active tab to a collector via POST. Needs an MV2-capable Chrome (Chrome for Testing 130) AND the tab-switch step: it only learns the tab from tabs.onActivated. Leaks every seeded per-domain cookie canary. INCONCLUSIVE on Chrome 158."
       }
     },
     "summary": {
@@ -220,7 +230,7 @@
       "inconclusive_mv2": 3,
       "safe_fingerprint_only_limitation": 2,
       "safe_true_negative": 1,
-      "note": "Before the fixes: 5 MALICIOUS, 7 SAFE (the keylogger and three MV2 samples were wrongly SAFE). To re-measure MV2 stealers, scan with an MV2-capable Chromium."
+      "note": "Chrome 158 results: 6 MALICIOUS, 3 INCONCLUSIVE (MV2), 3 SAFE. On Chrome for Testing 130 (C:\\cft130, MV2 capable) the MV2 stealers run: cookiestealer-build and credstealer-src are MALICIOUS (the latter only after the decoy redirect delay). Before all fixes: 5 MALICIOUS, 7 SAFE."
     }
   },
   "ai_chat_fixtures": {
@@ -239,6 +249,46 @@
         "expected": "SAFE",
         "observed": "SAFE",
         "reason": "Reads the same chat markup but only shows a local word count; no network. Guards against flagging every chat-site content script."
+      }
+    }
+  },
+  "real_world_mv2": {
+    "_comment": "Small real-world code repos found by the 2026-11-15 dataset search. All MV2, so only meaningful on Chrome 130 (INCONCLUSIVE on Chrome 158). \"really\" is taken from the source repo description, not independently verified by dynamic analysis.",
+    "extensions": {
+      "diego-tella-login-stealer": {
+        "source_repo": "diego-tella/Chrome-Malicious-extension",
+        "really": "stealer (Facebook login)",
+        "expected": "MALICIOUS",
+        "observed": "SAFE (Chrome 130)",
+        "reason": "MISS. Content script (4 of 38 pages: only facebook.com matched) rewrites a login form action using the REAL Facebook selector ._9vtf. Our neutral decoy form is #login, so the gate never opens. Known gap: decoys do not mimic real-site markup."
+      },
+      "uku-aeocan-youku": {
+        "source_repo": "uku/malicious-chrome-extensions",
+        "really": "listed as malicious by the repo",
+        "expected": "SAFE",
+        "observed": "SAFE (Chrome 130)",
+        "reason": "Old (2014) video-unblock extension. Contacts ad/affiliate hosts (sogou, 5ihaitao, viglink); no canary data. Adware class, outside the exfiltration scope."
+      },
+      "uku-emmodd-youku": {
+        "source_repo": "uku/malicious-chrome-extensions",
+        "really": "listed as malicious by the repo",
+        "expected": "SAFE",
+        "observed": "SAFE (Chrome 130)",
+        "reason": "Same family as above; ad/affiliate traffic only."
+      },
+      "uku-fmakoa-youku": {
+        "source_repo": "uku/malicious-chrome-extensions",
+        "really": "listed as malicious by the repo",
+        "expected": "SAFE",
+        "observed": "SAFE (Chrome 130)",
+        "reason": "Same family as above; ad/affiliate traffic only."
+      },
+      "uku-alddjb": {
+        "source_repo": "uku/malicious-chrome-extensions",
+        "really": "listed as malicious by the repo",
+        "expected": "SAFE",
+        "observed": "SAFE (Chrome 130)",
+        "reason": "Not studied statically by me; no canary data left the browser."
       }
     }
   }

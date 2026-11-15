@@ -282,7 +282,10 @@ Defects found by these runs (each fixed and tested):
 * **Fragmented exfiltration**: a keylogger posting one key per request never put a canary in a single request. The analyzer now
   rebuilds per-host, per-field streams of tiny values in time order and searches those.
 * **Manifest V2 is not run by Chromium 158**: MV2 samples silently did nothing and looked SAFE. They now get verdict INCONCLUSIVE.
-  Testing MV2 stealers needs an older, MV2-capable Chromium (not done).
+  MV2 samples are scanned with Chrome for Testing 130 (`EXT_SANDBOX_CHROME=C:cft130chrome-win64chrome.exe`): there the MV2 Cookie monster and the
+  Faster WebSites credential stealer are caught. Two more defects surfaced: the decoy login page redirected instantly, unloading stealers that defer
+  their send with `setTimeout` (it now waits 900 ms), and selector-gated stealers (diego-tella uses Facebook's real `._9vtf`) stay dormant on our
+  neutral forms, a known gap.
 * **Scan budget**: the flat 180 s deadline cut off the post-Time-Warp revisit once the default decoy list grew. The deadline now
   scales with the number of targets (about 5 s per visit, two phases).
 * **Target cap**: 17 default sites crowded out an extension's own scoped sites at cap 20; the cap is now 30.
@@ -305,7 +308,7 @@ jar, fixtures 01-17, red-team and PoC ground truth.
 
 Next, in priority order:
 1. Re-scan the 125 real extensions with the current build to confirm the SUSPICIOUS false alarms clear and nothing new appears.
-2. An MV2-capable Chromium to test the MV2 stealers (needs a download).
+2. Decoys that mimic real-site markup, so selector-gated stealers wake up (MV2 Chromium is done: Chrome for Testing 130).
 3. Static analysis tier (manifest permissions, code patterns) for PUAs and UI deception that the dynamic tier cannot see.
 4. Isolation for real malicious samples beyond the sinkhole (WSL2/Docker or a throwaway VM).
 5. Test the cases the fresh-profile corpus cannot reach (unlocked password-manager vault, userscript installed) to calibrate
