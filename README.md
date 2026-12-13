@@ -7,6 +7,18 @@ is direct evidence of exfiltration.
 > **SAFE means "no canary leak observed under this playbook", not "proven benign".** Dormant, site-targeted or
 > automation-aware extensions can evade dynamic analysis. Every report lists its coverage and caveats.
 
+## Safety and scope
+
+* **This is a defensive research tool.** It analyses Chrome extensions to detect data theft. It is not an attack tool.
+* **No malware is included.** The repository contains no third-party malware samples. `corpus/` and `reports/` are git-ignored; the
+  corpus scripts fetch only pinned releases of reputable open-source extensions and verify their SHA-256 first.
+* **The test extensions are inert.** The stealer-like extensions in `fixtures/test-extensions/` and `redteam/` are small hand-written
+  validation fixtures. Every destination is a fake `.example` or `.test` hostname that the sandbox refuses to resolve; they exist only to
+  prove the detector catches (or correctly ignores) each behaviour.
+* **Do not run unknown extensions outside the sandbox.** The sinkhole is software containment (resolver rules, a forced proxy and in-browser
+  interception), not a virtual machine. For hostile or unfamiliar samples, use a throwaway VM with networking disabled in addition to this tool.
+* **Results are evidence, not proof.** See the note above and the "Known limits" in the validation sections below.
+
 ## Quick start
 
 ```bash
